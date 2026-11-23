@@ -90,7 +90,7 @@ class AITestLauncherTests(TestCase):
                 source = (Path(settings.BASE_DIR) / 'tasks' / definition.html_path).read_text(encoding='utf-8')
                 scripts = _page_scripts(Path(settings.BASE_DIR) / 'tasks' / definition.html_path, source)
                 self.assertRegex(scripts, rf'TASK_CODE\s*=\s*[\"\']{re.escape(definition.code)}[\"\']')
-                self.assertRegex(scripts, r'API\s*=\s*window\.ANALYZER_CONFIG\.apiBaseUrl')
+                self.assertIn('window.ANALYZER_CONFIG.apiBaseUrl', scripts)
 
     def test_launcher_without_seed_disables_launches(self):
         response = self.client.get('/dev/tasks/')
@@ -108,7 +108,7 @@ class AITestLauncherTests(TestCase):
                 html = page.read_text(encoding='utf-8')
                 self.assertIn('../../api-config.js', html)
                 scripts = _page_scripts(page, html)
-                self.assertRegex(scripts, r'API\s*=\s*window\.ANALYZER_CONFIG\.apiBaseUrl')
+                self.assertIn('window.ANALYZER_CONFIG.apiBaseUrl', scripts)
                 self.assertRegex(scripts, rf'TASK_CODE\s*=\s*[\"\']{re.escape(definition.code)}[\"\']')
                 parser = _TaskAssetParser()
                 parser.feed(html)

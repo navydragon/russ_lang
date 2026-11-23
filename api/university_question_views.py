@@ -108,7 +108,7 @@ def answer(request):
             return _response(run_id, run)
         return JsonResponse({'error': 'Вопросы задания обновились. Начните задание заново.', 'restart_required': True}, status=409)
     task_code = run['task_code']
-    word_count = TASKS[task_code]['count']
+    word_count = len(run['words'])
     index = body.get('index')
     text = body.get('answer')
     if type(index) is not int or not isinstance(text, str) or len(text) > 500:

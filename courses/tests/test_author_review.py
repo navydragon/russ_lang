@@ -8,7 +8,7 @@ from courses.task_catalog import TASK_CATALOG
 
 class AuthorReviewTests(TestCase):
     def test_planned_cards_are_visible_without_open_links_or_confirmation(self):
-        planned = PlannedAssignment(8, '1.1', 'Чтение «Тест»', 'Читает текст.', 'Нужна озвучка.', code='AI_8_1')
+        planned = PlannedAssignment(8, '1.1', 'Чтение «Тест»', 'Читает текст.', 'Нужна озвучка.', code='AI_8_99')
         with patch('courses.author_review.PLANNED_ASSIGNMENTS', (planned,)):
             response = self.client.get('/authors/assignments/')
         self.assertContains(response, planned.name)

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Описание картинки «На улице»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    main { max-width: 1280px; }
+    .illustration { display: block; width: 100%; height: auto; border-radius: 8px; }
+    .adverbs { padding-left: 1.25rem; margin-bottom: 0; }
+    .adverbs li + li { margin-top: .5rem; }
+    #description-form { align-self: start; }
+    #description { display: block; margin: .6rem 0; }
+    #check-status, #feedback { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>На улице</h1>
+    <p>Опишите картинку письменно. Используйте хотя бы одно наречие из каждой группы. Зачёт от 60 баллов.</p>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="materials-title">
+      <img class="illustration" src="illustration.png" width="712" height="464"
+        alt="Четверо молодых людей на улице с магазином, гостиницей, киоском и баром">
+      <h2 id="materials-title">Наречия места</h2>
+      <ul class="adverbs">
+        <li><strong>Где?</strong> Слева, справа, спереди, наверху, внизу, здесь, там.</li>
+        <li><strong>Куда?</strong> Налево, направо, вперёд, назад, вверх, сюда, туда.</li>
+        <li><strong>Откуда?</strong> Справа, слева, сзади, сверху, снизу, отсюда, оттуда.</li>
+      </ul>
+    </section>
+    <form class="card" id="description-form" data-task-id="lesson8_street_description">
+      <label for="description"><strong>Ваше описание</strong></label>
+      <textarea id="description" rows="10" spellcheck="false" required></textarea>
+      <button type="submit">Проверить</button>
+      <p id="check-status" role="status"></p>
+      <ul id="feedback" hidden></ul>
+    </form>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script>
+    const TASK_CODE = "AI_8_6";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const STORY_API_BASE = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+  </script>
+  <script src="../../lesson5/picture-description.js"></script>
+</body>
+</html>

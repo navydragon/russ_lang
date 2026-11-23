@@ -11,6 +11,7 @@ function stop() { if (recorder && recorder.state === "recording") recorder.stop(
 el("record").addEventListener("click", async () => {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true }); chunks = []; blob = null;
+    el("narration")?.pause();
     el("player").hidden = true; el("result").textContent = "—";
     const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
     recorder = new MediaRecorder(stream, { mimeType: mime });
@@ -36,7 +37,12 @@ el("check").addEventListener("click", async () => {
   if (!blob || checking) return;
   checking = true; buttons(); el("status").textContent = "Проверяем чтение…";
   try {
-    const form = new FormData(); form.append("file", blob, "reading.webm"); form.append("task_id", TASK_ID); form.append("language", "ru");
+    const form = new FormData();
+    form.append("file", blob, "reading.webm");
+    form.append("task_id", TASK_ID);
+    form.append("task_code", TASK_CODE);
+    form.append("student_code", studentCode());
+    form.append("language", "ru");
     const response = await fetch(API + "/api/reading/check", { method: "POST", body: form });
     const raw = await response.text();
     if (!response.ok) throw new Error(apiError(response, raw));
@@ -52,16 +58,23 @@ el("check").addEventListener("click", async () => {
       if (data.pauses && !data.pauses.ok) feedbackParts.push("Соблюдайте паузы между предложениями.");
     }
     el("result").textContent = `${data.score} / 100 — ${data.ok ? "Зачёт" : "Незачёт"}\nПолнота: ${coverage}%\nВремя: ${duration} с (лимит ${clock(MAX_SECONDS)})\nБаллы за слова: ${breakdown.words ?? "—"}; за паузы: ${breakdown.pauses ?? "—"}.\nРаспознано: ${data.recognized || "—"}\nОбратная связь: ${feedbackParts.join(" ")}\nОграничение: оценка строится по распознанному тексту и паузам; точность произношения, ударения и интонацию система надёжно не оценивает.`;
-    const savedResponse = await fetch(API + "/api/reading/complete", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task_id: TASK_ID, task_code: TASK_CODE, student_code: studentCode(), result: data })
-    });
-    const saved = await savedResponse.json();
-    el("result").textContent += saved.saved ? "\nРезультат сохранён." : "\nРезультат не сохранён: откройте задание со страницы ученика.";
+    let saved = data.saved;
+    if (typeof saved !== "boolean") {
+      const savedResponse = await fetch(API + "/api/reading/complete", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ task_id: TASK_ID, task_code: TASK_CODE, student_code: studentCode(), result: data })
+      });
+      saved = (await savedResponse.json()).saved;
+    }
+    el("result").textContent += saved ? "\nРезультат сохранён." : "\nРезультат не сохранён: откройте задание со страницы ученика.";
     el("status").textContent = "Проверка завершена";
   } catch (error) { el("status").textContent = "Ошибка проверки"; el("result").textContent = error.message; }
   finally { checking = false; buttons(); }
 });
 if (typeof loadText === "function") {
-  loadText().then(data => renderParagraphs(el("source"), data.paragraphs)).catch(error => { el("status").textContent = error.message; });
+  loadText().then(data => {
+    renderParagraphs(el("source"), data.paragraphs);
+    el("status").textContent = "Готово к записи";
+    buttons();
+  }).catch(error => { el("status").textContent = error.message; });
 }

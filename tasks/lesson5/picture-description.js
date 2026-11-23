@@ -1,9 +1,10 @@
-const API = window.ANALYZER_CONFIG.apiBaseUrl;
+const API = typeof STORY_API_BASE === "string" ? STORY_API_BASE : window.ANALYZER_CONFIG.apiBaseUrl;
 const form = document.getElementById("description-form");
 const description = document.getElementById("description");
 const submit = form.querySelector("button");
 const status = document.getElementById("check-status");
 const feedback = document.getElementById("feedback");
+const answerLabel = form.dataset.answerLabel || "описание";
 
 function getStudentCode() {
   const code = document.cookie.match(/(?:^|;\s*)student_code=([^;]*)/)?.[1] || "";
@@ -20,13 +21,13 @@ form.addEventListener("submit", async (event) => {
   feedback.replaceChildren();
   feedback.hidden = true;
   if (!text) {
-    status.textContent = "Введите описание.";
+    status.textContent = `Введите ${answerLabel}.`;
     return;
   }
 
   submit.disabled = true;
   description.readOnly = true;
-  status.textContent = "Проверяем описание…";
+  status.textContent = `Проверяем ${answerLabel}…`;
   try {
     const response = await fetch(API + "/api/story/check", {
       method: "POST",
@@ -47,7 +48,7 @@ form.addEventListener("submit", async (event) => {
     const messages = [
       result.feedback,
       rubric && `Содержание — ${rubric.content}/60. ${rubric.content_reason}`,
-      rubric && `Связность — ${rubric.coherence}/25. ${rubric.coherence_reason}`,
+      rubric && `${form.dataset.coherenceLabel || "Связность"} — ${rubric.coherence}/25. ${rubric.coherence_reason}`,
       rubric && `Грамотность — ${rubric.literacy}/15. ${rubric.literacy_reason}`,
       result.sentence_limit_applied && `Минимум предложений — ${form.dataset.minSentences}. Итог ограничен 59 баллами.`,
     ].filter(Boolean);
@@ -58,7 +59,7 @@ form.addEventListener("submit", async (event) => {
     }
     feedback.hidden = !feedback.childElementCount;
   } catch {
-    status.textContent = "Не удалось проверить описание. Попробуйте ещё раз.";
+    status.textContent = `Не удалось проверить ${answerLabel}. Попробуйте ещё раз.`;
   } finally {
     submit.disabled = false;
     description.readOnly = false;

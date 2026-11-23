@@ -1,4 +1,6 @@
 """Диктант AI_3_7: фиксированный эталон, случайный набор и прозрачные баллы."""
+import json
+from pathlib import Path
 import re
 import secrets
 
@@ -37,9 +39,18 @@ PLURAL_ANSWERS = (
 )
 NOVGOROD_SENTENCES = ('Я студент.', 'Я историк.', 'История – самая интересная наука.', 'Мой родной город Новгород.', 'Это небольшой город, но очень красивый.', 'Исторический центр города – Кремль, площадь, музей.', 'Моя семья здесь.', 'Мой отец экскурсовод.', 'А это наш дом и наша улица.', 'Здесь есть хорошие магазины и красивый парк.')
 NOVGOROD_WORD_COUNT = sum(len(re.findall(r"\w+", sentence)) for sentence in NOVGOROD_SENTENCES)
+RED_SQUARE_SENTENCES = tuple(json.loads(
+    Path(__file__).with_name('red_square_dictation.json').read_text(encoding='utf-8')
+)['sentences'])
+RED_SQUARE_WORD_COUNT = sum(len(re.findall(r'\w+', sentence)) for sentence in RED_SQUARE_SENTENCES)
 
 TASKS = {
-    'AI_3_10': {'count': len(NOVGOROD_SENTENCES), 'directory': 'novgorod_dictation', 'answers': NOVGOROD_SENTENCES},
+    'AI_3_10': {'count': len(NOVGOROD_SENTENCES), 'directory': 'novgorod_dictation',
+                'answers': NOVGOROD_SENTENCES, 'text_word_count': NOVGOROD_WORD_COUNT},
+    'AI_8_14': {
+        'count': len(RED_SQUARE_SENTENCES), 'lesson': 8, 'directory': 'red_square_dictation',
+        'answers': RED_SQUARE_SENTENCES, 'text_word_count': RED_SQUARE_WORD_COUNT, 'max_answer_length': 350,
+    },
     'AI_3_9': {'count': 10, 'directory': 'dictation_3', 'answers': PLURAL_ANSWERS},
     'AI_3_7': {'count': 10, 'directory': 'dictation_1', 'answers': ANSWERS},
     'AI_3_8': {'count': 5, 'directory': 'dictation_2', 'answers': PAIR_ANSWERS},
@@ -47,15 +58,18 @@ TASKS = {
 
 def choose_words(task_code=TASK_CODE):
     config = TASKS[task_code]
-    if task_code == 'AI_3_10':
+    if 'text_word_count' in config:
         return list(range(1, config['count'] + 1))
     return secrets.SystemRandom().sample(range(1, len(config['answers']) + 1), config['count'])
 
 def grade_answer(word_id, answer, task_code=TASK_CODE):
-    if task_code == 'AI_3_10':
-        expected = NOVGOROD_SENTENCES[word_id - 1]
+    config = TASKS[task_code]
+    if 'text_word_count' in config:
+        expected = config['answers'][word_id - 1]
         normalize = lambda text: re.findall(r'\w+', text.casefold().replace('ё', 'е'), re.UNICODE)
         target, actual = normalize(expected), normalize(answer)
+        if task_code == 'AI_8_14':
+            actual = ['пятнадцать' if word == '15' else word for word in actual]
         # Levenshtein distance by words: insertions, omissions and substitutions cost one word.
         previous = list(range(len(actual) + 1))
         for i, token in enumerate(target, 1):
@@ -67,7 +81,7 @@ def grade_answer(word_id, answer, task_code=TASK_CODE):
         credited = max(0, len(target) - errors)
         return {'word_id': word_id, 'answer': answer, 'expected': expected,
                 'word_count': len(target), 'correct_words': credited, 'word_errors': errors,
-                'score': round(100 * credited / NOVGOROD_WORD_COUNT, 2)}
+                'score': round(100 * credited / config['text_word_count'], 2)}
     if task_code == 'AI_3_9':
         expected = PLURAL_ANSWERS[word_id - 1]
         tokens = re.findall(r'\w+', answer.casefold().replace('ё', 'е'), re.UNICODE)
@@ -105,8 +119,9 @@ def grade_answer(word_id, answer, task_code=TASK_CODE):
 
 
 def run_score(run):
-    if run['task_code'] == 'AI_3_10':
-        return 100 * sum(a['correct_words'] for a in run['answers']) // NOVGOROD_WORD_COUNT
+    text_word_count = TASKS[run['task_code']].get('text_word_count')
+    if text_word_count:
+        return 100 * sum(a['correct_words'] for a in run['answers']) // text_word_count
     return sum(a['score'] for a in run['answers'])
 
 
@@ -116,14 +131,14 @@ def public_state(run_id, run):
     completed = len(run['answers']) == config['count']
     current = None if completed else {
         'index': len(run['answers']),
-        'audio_path': f"/tasks/lesson3/{config['directory']}/audio/{run['words'][len(run['answers'])]:02d}.wav",
+        'audio_path': f"/tasks/lesson{config.get('lesson', 3)}/{config['directory']}/audio/{run['words'][len(run['answers'])]:02d}.wav",
     }
     score = run_score(run)
     return {
         'run_id': run_id, 'task_code': task_code, 'student_code': run['student_code'],
         'word_count': config['count'], 'item_max_score': 100 // config['count'], 'answered': len(run['answers']), 'current': current,
         'answers': run['answers'], 'score': score, 'max_score': 100,
-        'total_words': NOVGOROD_WORD_COUNT if task_code == 'AI_3_10' else None,
+        'total_words': config.get('text_word_count'),
         'correct_words': sum(a.get('correct_words', 0) for a in run['answers']),
         'passing_score': PASSING_SCORE, 'completed': completed,
         'ok': completed and score >= PASSING_SCORE,

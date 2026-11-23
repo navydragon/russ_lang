@@ -54,6 +54,13 @@ function showCurrent() {
   if (run.completed) { el("stepTitle").textContent = "Задание завершено"; return; }
   el("stepTitle").textContent = "Вопрос " + (run.current.index + 1) + " из " + run.word_count;
   el("questionText").textContent = run.current.question;
+  const context = el("questionContext");
+  if (context && run.current.context) {
+    const [before, fragment, after] = run.current.context;
+    const highlight = document.createElement("mark");
+    highlight.textContent = fragment;
+    context.replaceChildren(before, highlight, after);
+  }
   el("answer").value = "";
   el("answer").disabled = false;
   el("check").disabled = false;

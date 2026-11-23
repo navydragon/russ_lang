@@ -38,7 +38,7 @@ referenceAudio.addEventListener("ended", updatePlays);
 referenceAudio.addEventListener("pause", updatePlays);
 updatePlays();
 const SEND_BTN_LABEL = "Отправить";
-const API = window.ANALYZER_CONFIG.apiBaseUrl;
+const API = typeof STORY_API_BASE === "string" ? STORY_API_BASE : window.ANALYZER_CONFIG.apiBaseUrl;
 
 function getStudentCode() {
   const match = document.cookie.match(/(?:^|;\s*)student_code=([^;]*)/);

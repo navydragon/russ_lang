@@ -9,7 +9,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from courses.services import parse_ispring_post, save_quiz_result
-from .reading_check import READING_TASKS, check_reading_audio
+from .reading_check import DIRECT_READING_CODES, READING_TASKS, check_reading_audio
 from .retelling_check import check_retelling_audio, MAX_AUDIO_BYTES, RETELLING_TASKS
 from .audio_duration import AudioDurationError
 from .speaking_nexara import check_speaking_audio, transcribe_audio, extract_recognized_text
@@ -20,7 +20,11 @@ from .arbat import WORDS as ARBAT_WORDS, GENITIVE_INDEXES
 from .biography import WORDS as BIOGRAPHY_WORDS, GENITIVE_INDEXES as BIOGRAPHY_GENITIVE_INDEXES
 from .kremlin import WORDS as KREMLIN_WORDS, GENITIVE_INDEXES as KREMLIN_GENITIVE_INDEXES
 from .shop import WORDS as SHOP_WORDS, ACCUSATIVE_INDEXES as SHOP_ACCUSATIVE_INDEXES
+from .motion_verbs import WORDS as MOTION_VERB_WORDS, MOTION_VERB_INDEXES
+from .university_excursion import MOTION_VERB_INDEXES as UNIVERSITY_EXCURSION_VERB_INDEXES
+from .university_excursion import WORDS as UNIVERSITY_EXCURSION_WORDS
 from .word_selection import score_selected_words
+from . import winter_holidays
 
 logger = logging.getLogger('api')
 
@@ -137,6 +141,10 @@ def story_check(request):
         'lesson5_parrot_retelling': 'AI_5_9',
         'lesson5_friend_letter_retelling': 'AI_5_13',
         'lesson6_socrates_retelling': 'AI_6_14',
+        'lesson8_motion_verbs_retelling': 'AI_8_5',
+        'lesson8_street_description': 'AI_8_6',
+        'lesson8_free_time_story': 'AI_8_11',
+        'lesson8_winter_holidays_questions': 'AI_8_13',
         'lesson5_student_story': 'AI_5_10',
         'lesson5_favorite_city_story': 'AI_5_12',
         'lesson6_university_story': 'AI_6_6',
@@ -402,26 +410,29 @@ def _persist_reading_attempt(
     task_code: str,
     task_id: str,
     check_result: dict,
+    *,
+    save_failed: bool = False,
 ) -> Tuple[bool, Optional[str]]:
     if not student_code:
         return False, 'student_code is required'
     if not _is_usable_task_code(task_code):
         return False, 'task_code is missing or still a placeholder'
-    if not check_result.get('ok'):
+    passed = bool(check_result.get('ok'))
+    if not passed and not save_failed:
         return False, 'reading check was not successful'
 
     try:
         score = Decimal(str(check_result.get('score', 100)))
     except (InvalidOperation, ValueError, TypeError):
         return False, 'invalid reading score'
-    if not score.is_finite() or score < 60 or score > 100:
+    if not score.is_finite() or not 0 <= score <= 100 or (passed and score < 60):
         return False, 'invalid reading score'
 
     results_content = json.dumps(
         {
-            'source': 'reading_complete',
+            'source': 'reading_check' if save_failed else 'reading_complete',
             'task_id': task_id,
-            'ok': True,
+            'ok': passed,
             'score': float(score),
             'recognized': check_result.get('recognized'),
             'duration': check_result.get('duration'),
@@ -438,7 +449,7 @@ def _persist_reading_attempt(
         'date': timezone.now(),
         'score_value': score,
         'score_percent': score,
-        'result': True,
+        'result': passed,
         'results_content': results_content,
     }
     try:
@@ -465,6 +476,13 @@ def reading_check(request):
             {'error': f'Invalid task_id. Expected one of: {", ".join(sorted(READING_TASKS))}'},
             status=400,
         )
+    direct_save_code = DIRECT_READING_CODES.get(task_id)
+    if direct_save_code:
+        if request.POST.get('task_code') != direct_save_code:
+            return JsonResponse({'error': 'Неверный код задания.'}, status=400)
+        max_bytes = READING_TASKS[task_id]['max_audio_bytes']
+        if upload.size > max_bytes:
+            return JsonResponse({'error': f'Размер записи превышает {max_bytes // (1024 * 1024)} МБ.'}, status=400)
 
     file_bytes = upload.read()
     if not file_bytes:
@@ -492,6 +510,14 @@ def reading_check(request):
             status=502,
         )
 
+    if direct_save_code:
+        saved, save_error = _persist_reading_attempt(
+            request.POST.get('student_code', '').strip(), direct_save_code,
+            task_id, result, save_failed=True,
+        )
+        result['saved'] = saved
+        if save_error:
+            result['save_error'] = save_error
     return JsonResponse(result)
 
 
@@ -507,6 +533,8 @@ def reading_complete(request):
     task_code = (body.get('task_code') or '').strip()
     task_id = (body.get('task_id') or '').strip()
     check_result = body.get('result') or {}
+    if task_id in DIRECT_READING_CODES or task_code in DIRECT_READING_CODES.values():
+        return JsonResponse({'error': 'Для сохранения отправьте аудиозапись на проверку.'}, status=400)
     if not isinstance(check_result, dict):
         check_result = {}
 
@@ -582,12 +610,49 @@ _WORD_SELECTION_TASKS = {
     'AI_6_8': (BIOGRAPHY_WORDS, BIOGRAPHY_GENITIVE_INDEXES, 'biography_genitive_check'),
     'AI_6_10': (KREMLIN_WORDS, KREMLIN_GENITIVE_INDEXES, 'kremlin_genitive_check'),
     'AI_6_16': (SHOP_WORDS, SHOP_ACCUSATIVE_INDEXES, 'shop_accusative_check'),
+    'AI_8_3': (MOTION_VERB_WORDS, MOTION_VERB_INDEXES, 'motion_verbs_check'),
+    'AI_8_7': (UNIVERSITY_EXCURSION_WORDS, UNIVERSITY_EXCURSION_VERB_INDEXES, 'university_excursion_verbs_check'),
 }
 
 
 @csrf_exempt
 @require_POST
-def word_selection_check(request, task_code):
+def winter_holidays_check(request):
+    task_code = winter_holidays.TASK_CODE
+    try:
+        body = json.loads(request.body.decode('utf-8'))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse({'error': 'Некорректный ответ.'}, status=400)
+    if not isinstance(body, dict) or body.get('task_code') != task_code:
+        return JsonResponse({'error': 'Неверный код задания.'}, status=400)
+    student_code = body.get('student_code', '')
+    if not isinstance(student_code, str) or len(student_code) > 50:
+        return JsonResponse({'error': 'Неверный код ученика.'}, status=400)
+    answers = body.get('answers')
+    try:
+        result = winter_holidays.grade_answers(answers)
+    except ValueError as error:
+        return JsonResponse({'error': str(error)}, status=400)
+
+    answer = '\n'.join(f'{number}. {value.strip()}' for number, value in enumerate(answers, start=1))
+    grade = StoryCheckResult(
+        ok=result['ok'], score=result['score'], normalized='',
+        feedback=f"Верно {result['correct']} из {result['total']}.",
+        errors=[], recommendations=[], quality_notes='',
+    )
+    saved, error = _persist_story_attempt(
+        student_code.strip(), task_code, answer, grade,
+        source='winter_holidays_check', extra_result=result,
+    )
+    response = {**result, 'saved': saved}
+    if error:
+        response['save_error'] = error
+    return JsonResponse(response)
+
+
+@csrf_exempt
+@require_POST
+def word_selection_check(request, task_code, show_feedback=False):
     words, expected, source = _WORD_SELECTION_TASKS[task_code]
     try:
         body = json.loads(request.body.decode('utf-8'))
@@ -602,7 +667,13 @@ def word_selection_check(request, task_code):
     except ValueError as error:
         return JsonResponse({'error': str(error)}, status=400)
 
-    answer = ', '.join(words[index] for index in sorted(set(body['selected'])))
+    selected = set(body['selected'])
+    if show_feedback:
+        result['word_feedback'] = {
+            'correct': sorted(selected & expected),
+            'extra': sorted(selected - expected),
+        }
+    answer = ', '.join(words[index] for index in sorted(selected))
     grade = StoryCheckResult(
         ok=result['ok'], score=result['score'], normalized=answer,
         feedback=f"Найдено {result['correct']} из {result['total']}. Лишних слов: {result['extra']}.",

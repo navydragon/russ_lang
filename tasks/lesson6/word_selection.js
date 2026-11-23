@@ -1,12 +1,31 @@
 "use strict";
 
-const API = window.ANALYZER_CONFIG.apiBaseUrl;
+const API = typeof CHECK_API === "string" ? CHECK_API : window.ANALYZER_CONFIG.apiBaseUrl;
 const source = document.getElementById("source");
 const check = document.getElementById("check");
 const clear = document.getElementById("clear");
 const result = document.getElementById("result");
 const errorMessage = document.getElementById("error");
 const selected = new Set();
+const wordButtons = [];
+
+function clearWordFeedback() {
+  source.querySelectorAll("[data-feedback]").forEach(word => {
+    delete word.dataset.feedback;
+    word.removeAttribute("aria-label");
+  });
+}
+
+function showWordFeedback(feedback) {
+  const labels = { correct: "верно", extra: "лишнее" };
+  for (const [status, label] of Object.entries(labels)) {
+    for (const index of feedback[status]) {
+      const word = wordButtons[index];
+      word.dataset.feedback = status;
+      word.setAttribute("aria-label", `${word.textContent}, ${label}`);
+    }
+  }
+}
 
 function renderWords(paragraphs) {
   let index = 0;
@@ -22,12 +41,14 @@ function renderWords(paragraphs) {
       word.textContent = match[0];
       word.setAttribute("aria-pressed", "false");
       word.addEventListener("click", () => {
+        clearWordFeedback();
         if (selected.has(wordIndex)) selected.delete(wordIndex);
         else selected.add(wordIndex);
         word.setAttribute("aria-pressed", String(selected.has(wordIndex)));
         result.textContent = "—";
       });
       line.append(word);
+      wordButtons.push(word);
       previous = match.index + match[0].length;
     }
     line.append(paragraph.slice(previous));
@@ -37,6 +58,7 @@ function renderWords(paragraphs) {
 
 clear.addEventListener("click", () => {
   selected.clear();
+  clearWordFeedback();
   source.querySelectorAll('[aria-pressed="true"]').forEach(word => word.setAttribute("aria-pressed", "false"));
   result.textContent = "—";
   errorMessage.textContent = "";
@@ -56,11 +78,16 @@ check.addEventListener("click", async () => {
     const raw = await response.text();
     if (!response.ok) throw new Error(apiError(response, raw));
     const data = JSON.parse(raw);
-    result.textContent = [
+    const lines = [
       `${data.score} / 100 — ${data.ok ? "Зачёт" : "Незачёт"}`,
       `Найдено ${data.correct} из ${data.total}. Лишних слов: ${data.extra}.`,
-      data.saved ? "Результат сохранён." : "Результат не сохранён. Откройте задание со страницы ученика."
-    ].join("\n");
+    ];
+    if (data.word_feedback) {
+      showWordFeedback(data.word_feedback);
+      lines.push("Верные выделения подчёркнуты, лишние зачёркнуты.");
+    }
+    lines.push(data.saved ? "Результат сохранён." : "Результат не сохранён. Откройте задание со страницы ученика.");
+    result.textContent = lines.join("\n");
   } catch (error) {
     errorMessage.textContent = error.message;
   } finally {

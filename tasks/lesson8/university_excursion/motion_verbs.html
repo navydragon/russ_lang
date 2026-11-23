@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Глаголы движения · Экскурсия в Московский университет</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <link rel="stylesheet" href="../../lesson6/word_selection.css">
+  <style>
+    main { max-width: 1160px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Экскурсия в Московский университет</h1>
+    <p>Прочитайте текст и выделите все глаголы движения. Если слово встречается несколько раз, выделите его каждый раз. Зачёт от 60 баллов.</p>
+  </header>
+  <main>
+    <article class="card">
+      <audio controls preload="metadata" src="reference.mp3" aria-label="Образец чтения"></audio>
+      <div id="source" class="source" aria-label="Текст экскурсии"></div>
+      <div class="toolbar">
+        <button id="check" type="button" disabled>Проверить</button>
+        <button id="clear" type="button" class="secondary" disabled>Сбросить выделение</button>
+      </div>
+      <p id="error" role="status"></p>
+    </article>
+    <aside class="card">
+      <h2>Результат</h2>
+      <div id="result" class="result" aria-live="polite">—</div>
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script src="../../lesson7/faculty.js"></script>
+  <script>
+    const TASK_CODE = "AI_8_7";
+    const CHECK_PATH = "/api/university-excursion/verbs/check";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const CHECK_API = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+  </script>
+  <script src="../../lesson6/word_selection.js"></script>
+</body>
+</html>

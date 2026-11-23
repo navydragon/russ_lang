@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сочинение «Моё свободное время»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    main { max-width: 1100px; }
+    #description { display: block; margin: .6rem 0; }
+    #check-status, #feedback { overflow-wrap: anywhere; }
+    .question-list { padding-left: 1.4rem; margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Моё свободное время</h1>
+    <p>Напишите рассказ о том, куда вы ходили или ездили в субботу. Можно рассказать реальную или вымышленную историю. Зачёт от 60 баллов из 100.</p>
+  </header>
+  <main>
+    <form class="card" id="description-form" data-task-id="lesson8_free_time_story">
+      <label for="description"><strong>Ваш рассказ</strong></label>
+      <textarea id="description" rows="12" spellcheck="false" required></textarea>
+      <button type="submit">Проверить</button>
+      <p id="check-status" role="status"></p>
+      <ul id="feedback" hidden></ul>
+    </form>
+    <aside class="card" aria-labelledby="plan" style="align-self: start;">
+      <h2 id="plan">План рассказа</h2>
+      <ol class="question-list">
+        <li>Куда вы ходили или ездили в субботу?</li>
+        <li>Как вы туда добрались?</li>
+        <li>С кем вы ходили или ездили?</li>
+        <li>Что вы там делали?</li>
+        <li>Вам понравилось? Почему?</li>
+      </ol>
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script>
+    const TASK_CODE = "AI_8_11";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const STORY_API_BASE = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+  </script>
+  <script src="../../lesson5/picture-description.js"></script>
+</body>
+</html>

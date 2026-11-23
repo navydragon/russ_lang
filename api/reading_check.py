@@ -21,6 +21,10 @@ from .arbat import REFERENCE_TEXT as ARBAT_REFERENCE_TEXT
 from .biography import REFERENCE_TEXT as BIOGRAPHY_REFERENCE_TEXT
 from .kremlin import READING_REFERENCE_TEXT as KREMLIN_REFERENCE_TEXT
 from .shop import REFERENCE_TEXT as SHOP_REFERENCE_TEXT
+from .motion_verbs import REFERENCE_TEXT as MOTION_VERBS_REFERENCE_TEXT
+from .university_excursion import SPOKEN_FORMS as UNIVERSITY_EXCURSION_SPOKEN_FORMS
+from .university_excursion import SPOKEN_REFERENCE_TEXT as UNIVERSITY_EXCURSION_REFERENCE_TEXT
+from .street_meeting import REFERENCE_TEXT as STREET_MEETING_REFERENCE_TEXT
 from .audio_duration import measure_audio_duration
 
 logger = logging.getLogger('api')
@@ -79,7 +83,55 @@ FACULTY_REFERENCE_TEXT = '\n\n'.join(FACULTY_SOURCE['paragraphs'])
 
 LESSON7_NEW_SOURCES = {name: json.loads((Path(__file__).resolve().parent.parent / 'tasks/lesson7' / (name + '_source.json')).read_text(encoding='utf-8')) for name in ('vdnh', 'fairytale', 'gagarin')}
 
+WINTER_HOLIDAYS_TASK_ID = 'lesson8_winter_holidays_reading'
+WINTER_HOLIDAYS_WITH_NARRATION_TASK_ID = 'lesson8_winter_holidays_narrated_reading'
+MOTION_VERBS_READING_TASK_ID = 'lesson8_motion_verbs_reading'
+UNIVERSITY_EXCURSION_READING_TASK_ID = 'lesson8_university_excursion_reading'
+STREET_MEETING_READING_TASK_ID = 'lesson8_street_meeting_reading'
+DIRECT_READING_CODES = {
+    WINTER_HOLIDAYS_TASK_ID: 'AI_8_2',
+    WINTER_HOLIDAYS_WITH_NARRATION_TASK_ID: 'AI_8_12',
+    MOTION_VERBS_READING_TASK_ID: 'AI_8_4',
+    UNIVERSITY_EXCURSION_READING_TASK_ID: 'AI_8_8',
+    STREET_MEETING_READING_TASK_ID: 'AI_8_10',
+}
+WINTER_HOLIDAYS_SOURCE = json.loads(
+    (Path(__file__).resolve().parent.parent / 'tasks/lesson8/winter_holidays/source.json')
+    .read_text(encoding='utf-8')
+)
+WINTER_HOLIDAYS_REFERENCE_TEXT = '\n\n'.join(WINTER_HOLIDAYS_SOURCE['paragraphs'])
+
 READING_TASKS: dict[str, dict[str, Any]] = {
+    WINTER_HOLIDAYS_TASK_ID: {
+        'title': 'Зимние каникулы',
+        'reference_text': WINTER_HOLIDAYS_REFERENCE_TEXT,
+        'max_duration_sec': 300.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 40 * 1024 * 1024,
+    },
+    WINTER_HOLIDAYS_WITH_NARRATION_TASK_ID: {
+        'title': 'Зимние каникулы',
+        'reference_text': WINTER_HOLIDAYS_REFERENCE_TEXT,
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    MOTION_VERBS_READING_TASK_ID: {
+        'title': 'Марта и Филипп',
+        'reference_text': MOTION_VERBS_REFERENCE_TEXT,
+        'max_duration_sec': 60.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    UNIVERSITY_EXCURSION_READING_TASK_ID: {
+        'title': 'Экскурсия в Московский университет',
+        'reference_text': UNIVERSITY_EXCURSION_REFERENCE_TEXT,
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    STREET_MEETING_READING_TASK_ID: {
+        'title': 'Встреча на улице',
+        'reference_text': STREET_MEETING_REFERENCE_TEXT,
+        'max_duration_sec': 120.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
     'lesson5_classroom_reading': {'title': 'В классе', 'reference_text': ' '.join(json.loads((Path(__file__).resolve().parent.parent / 'tasks/lesson5/classroom_reading/source.json').read_text(encoding='utf-8'))['paragraphs']), 'max_duration_sec': 120.0, 'coverage_ratio_min': 0.60, 'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024},
     'lesson5_juan_carlos_reading': {'title': 'Хуан и Карлос', 'reference_text': ' '.join(json.loads((Path(__file__).resolve().parent.parent / 'tasks/lesson5/juan_carlos_reading/source.json').read_text(encoding='utf-8'))['paragraphs']), 'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60, 'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024},
     'lesson5_family_reading': {'title': 'Наша семья', 'reference_text': ' '.join(json.loads((Path(__file__).resolve().parent.parent / 'tasks/lesson5/family_reading/source.json').read_text(encoding='utf-8'))['paragraphs']), 'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60, 'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024},
@@ -514,20 +566,32 @@ def check_reading_audio(
         if corrected_output is not None:
             payload['_llm_output'] = corrected_output
 
-    if task_id.startswith('lesson7_') and not extract_recognized_text(payload) and not extract_word_timestamps(payload):
+    if (
+        (task_id.startswith('lesson7_') or task_id in DIRECT_READING_CODES)
+        and not extract_recognized_text(payload) and not extract_word_timestamps(payload)
+    ):
         raise ValueError('Речь не распознана. Запишите чтение ещё раз.')
-    if task_id == 'lesson7_gagarin_reading':
-        numeric_words = {
+    spoken_forms = {}
+    if task_id in (WINTER_HOLIDAYS_TASK_ID, WINTER_HOLIDAYS_WITH_NARRATION_TASK_ID):
+        spoken_forms = {'3': 'три'}
+    elif task_id == UNIVERSITY_EXCURSION_READING_TASK_ID:
+        spoken_forms = UNIVERSITY_EXCURSION_SPOKEN_FORMS
+    elif task_id == 'lesson7_gagarin_reading':
+        spoken_forms = {
             '12': 'двенадцатого', '1961': 'тысяча девятьсот шестьдесят первого',
             '9': 'девять', '09': 'девять', '7': 'семь', '07': 'семь',
             '108': 'сто восемь', '27': 'двадцать седьмого',
             '1968': 'тысяча девятьсот шестьдесят восьмого',
         }
+    if spoken_forms:
         score_payload = dict(payload)
-        score_payload['text'] = re.sub(r'\b\d+\b', lambda m: numeric_words.get(m.group(), m.group()), extract_recognized_text(payload))
+        score_payload['text'] = re.sub(
+            r'\b\w+\b', lambda match: spoken_forms.get(match[0].casefold(), match[0]),
+            extract_recognized_text(payload),
+        )
         expanded = []
         for item in extract_word_timestamps(payload):
-            parts = numeric_words.get(item['word'], item['word']).split()
+            parts = spoken_forms.get(normalize_ru(item['word']), item['word']).split()
             start, end = float(item['start']), float(item['end'])
             for index, word in enumerate(parts):
                 expanded.append({'word': word, 'start': start + (end - start) * index / len(parts),
@@ -551,7 +615,10 @@ def check_reading_audio(
         result['recognized_corrected'] = corrected
     result['task_id'] = task_id
     result['title'] = task['title']
-    if task_id in ('lesson4_university', 'lesson4_university_part2', 'neighborhood_reading', 'lesson4_introduction_dialogue', 'lesson4_free_time_dialogue') or task_id.startswith('lesson4_dialogue_'):
+    if task_id in (
+        'lesson4_university', 'lesson4_university_part2', 'neighborhood_reading',
+        'lesson4_introduction_dialogue', 'lesson4_free_time_dialogue',
+    ) or task_id.startswith('lesson4_dialogue_') or task_id in DIRECT_READING_CODES:
         result['assessment_limits'] = {name: 'not_assessed' for name in ('stress', 'intonation', 'word_endings')}
     language_out = payload.get('language')
     if language_out:

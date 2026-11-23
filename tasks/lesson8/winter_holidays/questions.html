@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вопросы по аудиотексту «Зимние каникулы»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    main { display: block; max-width: 900px; }
+    #description { display: block; margin: .6rem 0; }
+    #check-status, #feedback { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Зимние каникулы</h1>
+    <p>Прослушайте запись и составьте 10 разных вопросов по тексту. На каждый вопрос должен быть ответ в записи. Зачёт от 60 баллов из 100.</p>
+  </header>
+  <main>
+    <form class="card" id="description-form" data-task-id="lesson8_winter_holidays_questions"
+      data-answer-label="вопросы" data-coherence-label="Ясность">
+      <h2 id="audio-title">Аудиотекст</h2>
+      <audio controls preload="metadata" src="reference.mp3" aria-labelledby="audio-title"></audio>
+      <label for="description"><strong>Ваши вопросы</strong></label>
+      <textarea id="description" rows="12" spellcheck="false" required
+        placeholder="Пишите каждый вопрос с новой строки."></textarea>
+      <button type="submit">Проверить</button>
+      <p id="check-status" role="status"></p>
+      <ul id="feedback" hidden></ul>
+    </form>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script>
+    const TASK_CODE = "AI_8_13";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const STORY_API_BASE = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+  </script>
+  <script src="../../lesson5/picture-description.js"></script>
+</body>
+</html>

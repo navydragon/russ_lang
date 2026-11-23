@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Чтение «Зимние каникулы» с диктором</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    main { max-width: 1450px; }
+    .reading-part + .reading-part { border-top: 1px solid #dfe4ec; margin-top: 1rem; padding-top: 1rem; }
+    .reading-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; }
+    .reading-layout img { display: block; width: 100%; height: auto; align-self: center; }
+    #result { overflow-wrap: anywhere; }
+    @media (max-width: 600px) {
+      .reading-layout { grid-template-columns: 1fr; }
+      .reading-layout img { max-width: 360px; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>«Зимние каникулы»</h1>
+    <p>Прослушайте диктора и повторите за ним. Затем запишите чтение всего текста. У вас до трёх минут. Зачёт от 60 баллов.</p>
+  </header>
+  <main>
+    <article class="card">
+      <h2 id="sample-title">Образец чтения</h2>
+      <audio id="narration" controls preload="metadata" src="reference.mp3" aria-labelledby="sample-title"></audio>
+      <div class="toolbar" aria-label="Запись чтения">
+        <button id="record" type="button" disabled>Начать запись</button>
+        <button id="stop" class="secondary" type="button" disabled>Остановить</button>
+        <button id="check" type="button" disabled>Проверить</button>
+        <strong id="timer">0:00 / 3:00</strong>
+      </div>
+      <audio id="player" controls hidden aria-label="Ваша запись"></audio>
+      <p id="status" class="muted" role="status">Загружаем текст…</p>
+      <div class="reading-part">
+        <div class="reading-layout">
+          <div id="part-1-text" class="source"></div>
+          <img src="part-1.png" width="940" height="627" alt="Трое студентов зимой обсуждают поездку в Китай и свадьбу">
+        </div>
+      </div>
+      <div class="reading-part">
+        <div class="reading-layout">
+          <div id="part-2-text" class="source"></div>
+          <img src="part-2.png" width="726" height="711" alt="Студенты вспоминают Санкт-Петербург и катание на лыжах">
+        </div>
+      </div>
+    </article>
+    <aside class="card">
+      <h2>Результат</h2>
+      <div id="result" class="result" aria-live="polite">—</div>
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script src="../../lesson7/faculty.js"></script>
+  <script>
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const API = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+    const TASK_ID = "lesson8_winter_holidays_narrated_reading";
+    const TASK_CODE = "AI_8_12";
+    const MAX_SECONDS = 180;
+    const narration = document.getElementById("narration");
+    const stopButton = document.getElementById("stop");
+
+    narration.addEventListener("play", () => {
+      if (!stopButton.disabled) narration.pause();
+    });
+    document.getElementById("record").addEventListener("click", () => narration.pause());
+  </script>
+  <script src="../../lesson5/reading.js"></script>
+  <script>
+    async function showIllustratedText() {
+      const response = await fetch("source.json");
+      if (!response.ok) throw new Error("Не удалось загрузить текст задания.");
+      const { paragraphs, second_part_index: split } = await response.json();
+      renderParagraphs(document.getElementById("part-1-text"), paragraphs.slice(0, split));
+      renderParagraphs(document.getElementById("part-2-text"), paragraphs.slice(split));
+      document.getElementById("status").textContent = "Готово к записи";
+      buttons();
+    }
+
+    showIllustratedText().catch(() => {
+      document.getElementById("status").textContent = "Не удалось загрузить текст задания.";
+    });
+  </script>
+</body>
+</html>

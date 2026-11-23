@@ -1,2 +1,5 @@
 .word { display: inline; padding: 0; background: transparent; color: inherit; }
 .word[aria-pressed="true"] { background: #dcecff; text-decoration: underline 2px #1768e5; }
+.word[data-feedback] { text-underline-offset: .18em; }
+.word[data-feedback="correct"] { text-decoration: underline solid #237246 2px; background: #e4f5ea; }
+.word[data-feedback="extra"] { text-decoration: line-through #a72533 2px; background: #ffeaec; }

@@ -9,7 +9,8 @@ from functools import lru_cache
 
 import httpx
 from .dictation import NOVGOROD_SENTENCES
-from .reading_check import LESSON4_UNIVERSITY_REFERENCE_PARTS
+from .motion_verbs import REFERENCE_TEXT as MOTION_VERBS_REFERENCE_TEXT
+from .reading_check import LESSON4_UNIVERSITY_REFERENCE_PARTS, WINTER_HOLIDAYS_REFERENCE_TEXT
 from django.conf import settings
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent, RunContext
@@ -19,7 +20,7 @@ from pydantic_ai.providers.openai import OpenAIProvider
 
 logger = logging.getLogger('api')
 
-VALID_TASK_IDS = frozenset({'family', 'room', 'family_retelling', 'my_university_story', 'lesson4_university_retelling', 'lesson4_university_writing', 'lesson4_family_story', 'lesson4_text_answer', 'lesson4_written_answer', 'library_retelling', 'ivan_retelling', 'lesson7_fairytale_verbs', 'lesson7_faculty_writing', 'lesson5_classroom_questions', 'lesson5_parrot_retelling', 'lesson5_room_description', 'lesson5_lecture_room_description', 'lesson5_street_description', 'lesson5_friend_letter_retelling', 'lesson5_student_story', 'lesson5_favorite_city_story', 'lesson6_university_story', 'lesson6_hometown_story', 'lesson6_shop_dialogue', 'lesson6_socrates_retelling'})
+VALID_TASK_IDS = frozenset({'family', 'room', 'family_retelling', 'my_university_story', 'lesson4_university_retelling', 'lesson4_university_writing', 'lesson4_family_story', 'lesson4_text_answer', 'lesson4_written_answer', 'library_retelling', 'ivan_retelling', 'lesson7_fairytale_verbs', 'lesson7_faculty_writing', 'lesson5_classroom_questions', 'lesson5_parrot_retelling', 'lesson5_room_description', 'lesson5_lecture_room_description', 'lesson5_street_description', 'lesson5_friend_letter_retelling', 'lesson5_student_story', 'lesson5_favorite_city_story', 'lesson6_university_story', 'lesson6_hometown_story', 'lesson6_shop_dialogue', 'lesson6_socrates_retelling', 'lesson8_motion_verbs_retelling', 'lesson8_street_description', 'lesson8_free_time_story', 'lesson8_winter_holidays_questions'})
 
 SYSTEM_PROMPT = """\
 Ты — преподаватель русского языка для иностранных студентов.
@@ -289,6 +290,88 @@ TASK_CONFIGS: dict[str, TaskConfig] = {
             'Принимай естественные перефразирования и косвенную речь. Не требуй дословности, точного минимального объёма '
             'или сведений, которых нет в записи. Связность и понятность — до 25, грамотность — до 15. '
             'Объясняй снижение баллов конкретными пропусками и ошибками.'
+        ),
+    ),
+    'lesson8_winter_holidays_questions': TaskConfig(
+        title='Десять вопросов к аудиотексту «Зимние каникулы»',
+        min_sentences=0, min_vocab_hits=0, vocab=(), passing_score=60,
+        additional_criteria=(
+            'Студент прослушал текст и должен был самостоятельно написать десять вопросов. '
+            'Текст аудиозаписи:\n' + WINTER_HOLIDAYS_REFERENCE_TEXT + '\n'
+            'Проверяй первые десять вопросов в порядке записи. Содержание — до 60 баллов: '
+            '6 баллов за каждый вопрос, если он запрашивает новую информацию и ответ содержится '
+            'в аудиотексте. Пропуск, смысловой повтор или вопрос без ответа в тексте — 0 баллов за содержание. '
+            'Повтором считается вопрос о том же факте, даже если изменены слова. '
+            'Принимай общие и специальные вопросы и любые понятные формулировки. '
+            'Не требуй, чтобы студент сам отвечал на вопросы. '
+            'Ясность и самостоятельность формулировок — до 25 баллов: понятно, о ком или о чём спрашивают '
+            'и какую информацию хотят получить. Вопросы могут идти в любом порядке. '
+            'Грамматика, орфография и пунктуация — до 15. Не отклоняй вопрос по смыслу только из-за '
+            'исправимой языковой ошибки. Не снижай оценку дважды за один недочёт. '
+            'Объясняй снижение на примере конкретных вопросов.'
+        ),
+    ),
+    'lesson8_free_time_story': TaskConfig(
+        title='Сочинение «Моё свободное время»',
+        min_sentences=0, min_vocab_hits=0, vocab=(), passing_score=60,
+        additional_criteria=(
+            'Связный письменный рассказ о том, куда студент ходил или ездил в субботу. '
+            'Принимай реальную или вымышленную историю. Место и занятие выбирает студент. '
+            'Содержание — до 60 баллов, до 12 за каждый пункт плана: '
+            '1) куда студент ходил или ездил в субботу; '
+            '2) как добрался (пешком, на транспорте или другим способом); '
+            '3) с кем был, ходил или ездил (можно одному или одной); '
+            '4) чем занимался на месте; '
+            '5) понравилось ли занятие или поездка и почему. '
+            'За частично раскрытый пункт начисляй частичные баллы. Принимай другие формулировки '
+            'и порядок изложения, если рассказ понятен. Дословных ответов на вопросы не требуй. '
+            'Связность и ясная последовательность — до 25 баллов. '
+            'Грамматика, орфография и пунктуация — до 15. В рамках грамотности учитывай '
+            'уместность глаголов движения, прошедшего времени и конструкций со значением направления. '
+            'Не требуй конкретного глагола или числа предложений. Не снимай баллы дважды за одну ошибку.'
+        ),
+    ),
+    'lesson8_street_description': TaskConfig(
+        title='Описание картинки «На улице»',
+        min_sentences=0, min_vocab_hits=0, vocab=(), passing_score=60,
+        additional_criteria=(
+            'Письменное описание картинки с наречиями места. '
+            'Содержание — до 60 баллов: описание сцены и расположения объектов до 30, '
+            'наречия места по 10 за каждую уместно использованную группу. '
+            'На иллюстрации четверо молодых людей спереди; слева магазин и киоск «Новости»; '
+            'за людьми в центре гостиница со спутниковой тарелкой, рядом фонарь; '
+            'справа бар и синий велосипед; два чёрных кота внизу по сторонам улицы; '
+            'вверху небо и облака. Можно выбрать любые заметные детали и описать их с ясной точки зрения. '
+            'Не требуй полного перечня объектов, их точного названия или описания цвета. '
+            'Группы наречий: где — слева, справа, спереди, наверху, внизу, здесь, там; '
+            'куда — налево, направо, вперёд, назад, вверх, сюда, туда; '
+            'откуда — справа, слева, сзади, сверху, снизу, отсюда, оттуда. '
+            'Достаточно одного уместного наречия на группу. Значение «справа» и «слева» определяй '
+            'по контексту: местоположение или исходная точка. Одно вхождение засчитывай в одну группу. '
+            'Принимай правдоподобные предположения о направлении или исходной точке движения, '
+            'если они привязаны к видимым объектам. Не требуй, чтобы движение было явно показано. '
+            'Связность — до 25, грамотность — до 15. Не устанавливай минимальный объём текста. '
+            'Не снижай балл по разным критериям за одну и ту же ошибку.'
+        ),
+    ),
+    'lesson8_motion_verbs_retelling': TaskConfig(
+        title='Изложение «Марта и Филипп»',
+        min_sentences=0, min_vocab_hits=0, vocab=(), passing_score=60,
+        additional_criteria=(
+            'Письменное изложение прослушанного текста. Исходный текст:\n'
+            + MOTION_VERBS_REFERENCE_TEXT + '\n'
+            'Содержание — до 60 баллов, по 15 за каждый эпизод: '
+            '1) Марта и Филипп шли пешком в центре Москвы и поехали на троллейбусе на Красную площадь; '
+            '2) они хотели посетить Исторический музей и часто бывали там, потому что учились на историческом факультете; '
+            '3) на Красной площади они встретили друзей, которые тоже шли на экскурсию; '
+            '4) вечером поехали на метро в общежитие и вспоминали экскурсию в Исторический музей. '
+            'Начисляй частичные баллы за неполные эпизоды. Название улицы, список зданий на ней '
+            'и то, что друзья вспоминали экскурсию громко, — необязательные детали. '
+            'Связность и понятность — до 25 баллов, грамматика, орфография и пунктуация — до 15. '
+            'Допускай пересказ своими словами, простой язык и изложение событий в прошедшем времени. '
+            'Оценивай связный текст, обращай внимание на уместность глаголов движения в рамках грамотности. '
+            'Не требуй конкретных глаголов, дословных фраз или минимального числа предложений. '
+            'Не снижай баллы дважды за одну ошибку. Объясни снижение конкретными неточностями или пропусками.'
         ),
     ),
     'lesson5_friend_letter_retelling': TaskConfig(
@@ -983,6 +1066,9 @@ def check_story(task_id: str, text: str) -> StoryCheckResult:
         'lesson6_university_story',
         'lesson6_hometown_story',
         'lesson6_shop_dialogue',
+        'lesson8_street_description',
+        'lesson8_free_time_story',
+        'lesson8_winter_holidays_questions',
     ):
         return _check_rubric_writing(task_id, original)
     if task_id == 'my_university_story':
@@ -1001,7 +1087,11 @@ def check_story(task_id: str, text: str) -> StoryCheckResult:
         logger.info('Story check: task_id=%s text_len=%d sentences=%d', task_id, len(original), sentence_count)
         run_result = _get_about_me_agent().run_sync(prompt, usage_limits=UsageLimits(request_limit=3))
         return _sanitize_result(run_result.output, original, task_id)
-    if task_id in ('lesson4_text_answer', 'lesson4_written_answer', 'library_retelling', 'ivan_retelling', 'lesson7_fairytale_verbs', 'lesson7_faculty_writing', 'lesson5_classroom_questions', 'lesson5_friend_letter_retelling', 'lesson6_socrates_retelling'):
+    if task_id in (
+        'lesson4_text_answer', 'lesson4_written_answer', 'library_retelling', 'ivan_retelling',
+        'lesson7_fairytale_verbs', 'lesson7_faculty_writing', 'lesson5_classroom_questions',
+        'lesson5_friend_letter_retelling', 'lesson6_socrates_retelling', 'lesson8_motion_verbs_retelling',
+    ):
         cfg = TASK_CONFIGS[task_id]
         prompt = f'Задание: {cfg.title}\nРубрика: {cfg.additional_criteria}\nПроходной балл: {cfg.passing_score}.\nТекст ученика:\n{original}'
         logger.info('Story check: task_id=%s text_len=%d', task_id, len(original))

@@ -19,7 +19,7 @@ async function request(path, body) {
   return data;
 }
 function feedbackText(item) {
-  if (run.task_code === 'AI_3_10') {
+  if (run.total_words) {
     return "Эталон: " + item.expected + " Зачтено слов: " + item.correct_words + "/" + item.word_count
       + "; ошибок: " + item.word_errors + ".";
   }
@@ -33,7 +33,7 @@ function feedbackText(item) {
 }
 function renderSummary() {
   el("total").textContent = run.score + " / 100";
-  if (run.task_code === 'AI_3_10') el("total").textContent += " · слова: " + run.correct_words + "/" + run.total_words;
+  if (run.total_words) el("total").textContent += " · слова: " + run.correct_words + "/" + run.total_words;
   el("progress").textContent = "Проверено " + run.answered + " из " + run.word_count;
   el("outcome").textContent = run.completed ? (run.ok ? "Зачёт!" : "Незачёт. Для зачёта нужно 60 баллов.") : "";
   el("outcome").className = "fw-semibold " + (run.ok ? "text-success" : "text-danger");
@@ -55,7 +55,7 @@ function showCurrent() {
   el("error").textContent = "";
   el("question").hidden = run.completed;
   if (run.completed) { el("stepTitle").textContent = "Диктант завершён"; return; }
-  el("stepTitle").textContent = (run.task_code === "AI_3_10" ? "Предложение " : "Позиция ") + (run.current.index + 1) + " из " + run.word_count;
+  el("stepTitle").textContent = (run.total_words ? "Предложение " : "Позиция ") + (run.current.index + 1) + " из " + run.word_count;
   el("audio").src = API + run.current.audio_path + "?v=singular-pairs-11";
   el("answer").value = "";
   el("answer").disabled = false;
@@ -77,6 +77,7 @@ async function submit(text) {
   if (busy || !run || !run.current) return;
   busy = true; el("check").disabled = true; el("skip").disabled = true;
   el("error").textContent = "";
+  el("audio").pause();
   try {
     run = await request("answer", { run_id: run.run_id, index: run.current.index, answer: text });
     renderSummary();
@@ -103,7 +104,7 @@ el("answerForm").addEventListener("submit", event => {
 el("skip").addEventListener("click", () => { el("answer").value = ""; submit(""); });
 el("listen").addEventListener("click", async () => {
   try { el("audio").currentTime = 0; await el("audio").play(); el("error").textContent = ""; }
-  catch (_) { el("error").textContent = "Не удалось воспроизвести слово. Проверьте звук и попробуйте ещё раз."; }
+  catch (_) { el("error").textContent = "Не удалось воспроизвести запись. Проверьте звук и попробуйте ещё раз."; }
 });
 (async () => {
   const id = previousRun();

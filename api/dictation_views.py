@@ -82,10 +82,11 @@ def answer(request):
     data = session.get_decoded()
     run = data['ai_dictation']
     task_code = run['task_code']
-    word_count = TASKS[task_code]['count']
+    config = TASKS[task_code]
+    word_count = config['count']
     index = body.get('index')
     text = body.get('answer')
-    if type(index) is not int or not isinstance(text, str) or len(text) > 200:
+    if type(index) is not int or not isinstance(text, str) or len(text) > config.get('max_answer_length', 200):
         return JsonResponse({'error': 'Неверный ответ.'}, status=400)
     text = text.strip()
     if 0 <= index < len(run['answers']):
@@ -102,7 +103,7 @@ def answer(request):
         summary = StoryCheckResult(
             ok=passed, score=score, normalized='\n'.join(a['answer'] for a in run['answers']),
             feedback='Зачёт.' if passed else 'Незачёт. Повторите диктант.',
-            errors=[], recommendations=[], quality_notes=('Баллы: 100 × зачтённые слова / все слова исходного текста.' if task_code == 'AI_3_10' else '10 баллов за верную форму множественного числа.' if task_code == 'AI_3_9' else '10 баллов за каждое существительное.' if task_code == 'AI_3_8' else '5 баллов за существительное и 5 за местоимение.'),
+            errors=[], recommendations=[], quality_notes=('Баллы: 100 × зачтённые слова / все слова исходного текста.' if 'text_word_count' in config else '10 баллов за верную форму множественного числа.' if task_code == 'AI_3_9' else '10 баллов за каждое существительное.' if task_code == 'AI_3_8' else '5 баллов за существительное и 5 за местоимение.'),
         )
         run['saved'], run['save_error'] = _persist_story_attempt(
             run['student_code'], task_code, summary.normalized, summary,
