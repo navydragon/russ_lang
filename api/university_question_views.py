@@ -129,8 +129,15 @@ def answer(request):
     if len(run['answers']) == word_count:
         score = run_score(run)
         passed = score >= PASSING_SCORE
+        if TASKS[task_code].get('dialogue'):
+            transcript = '\n\n'.join(
+                f"— {item['question']}\n— {item['answer'] or '[Ответ пропущен]'}"
+                for item in run['answers']
+            )
+        else:
+            transcript = '\n'.join(item['answer'] for item in run['answers'])
         summary = StoryCheckResult(
-            ok=passed, score=score, normalized='\n'.join(a['answer'] for a in run['answers']),
+            ok=passed, score=score, normalized=transcript,
             feedback='Зачёт.' if passed else 'Незачёт. Попробуйте ещё раз.',
             errors=[], recommendations=[], quality_notes=(
                 f'Каждый ответ: 5 баллов за содержание и 5 за написание. '

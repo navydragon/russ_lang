@@ -231,3 +231,9 @@ python scripts/generate_yandex_reading_audio.py --publish
 
 
 Новые задания урока 7: чтение «ВДНХ», «Богач и бедняк» и «Юрий Гагарин» (`AI_7_7`–`AI_7_9`), видовые пары (`AI_7_10`), устный пересказ (`AI_7_11`) и изложение (`AI_7_12`). Ссылки доступны на странице `/dev/tasks/`.
+
+## Урок 9
+
+- `lesson9/seasons/reading.html` — AI_9_1, чтение «Времена года в России», запись до 3 минут.
+- `lesson9/seasons/dative.html` — AI_9_2, восемь вхождений дательного падежа.
+- [Источник и правила](lesson9/seasons/SOURCE_MATERIALS.md).

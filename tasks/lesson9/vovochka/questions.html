@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Письменные ответы «День рождения Вовочки»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    .question-list { padding-left: 1.4rem; }
+    .question-list li + li { margin-top: .5rem; }
+    #description { display: block; margin: .6rem 0; }
+    #check-status, #feedback { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>День рождения Вовочки</h1>
+    <p>Прочитайте шутку и письменно ответьте на вопросы. Зачёт от 60 баллов из 100.</p>
+  </header>
+  <main>
+    <div>
+      <article class="card">
+        <h2>Текст шутки</h2>
+        <div class="source">
+          <p>На уроке математики учительница спрашивает Вовочку:</p>
+          <p>— Вовочка, сколько тебе было лет в твой прошлый день рождения?<br>
+            — Семь.<br>
+            — А сколько тебе будет лет в следующем году?<br>
+            — Девять.<br>
+            — Садись. Я ставлю тебе двойку за неправильный ответ.<br>
+            — Нет, правильный. У меня сегодня день рождения, и мне исполнилось восемь лет.</p>
+        </div>
+      </article>
+      <form class="card" id="description-form" data-task-id="lesson9_vovochka_questions"
+        data-answer-label="ответы" data-coherence-label="Ясность ответов">
+        <label for="description"><strong>Ваши ответы</strong></label>
+        <textarea id="description" rows="7" required></textarea>
+        <button type="submit">Проверить</button>
+        <p id="check-status" role="status"></p>
+        <ul id="feedback" hidden></ul>
+      </form>
+    </div>
+    <aside class="card">
+      <h2>Вопросы</h2>
+      <ol class="question-list">
+        <li>Как вы думаете, сколько лет было Вовочке, когда он поступил в школу?</li>
+        <li>Как вы думаете, сколько лет Вовочке сейчас?</li>
+        <li>Как вы думаете, сколько лет будет Вовочке, когда он закончит школу?</li>
+      </ol>
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script>
+    const TASK_CODE = "AI_9_4";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const STORY_API_BASE = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+  </script>
+  <script src="../../lesson5/picture-description.js"></script>
+</body>
+</html>

@@ -351,6 +351,28 @@ class AITestLauncherTests(TestCase):
         self.assertIn('Сократ живёт на этой улице, в доме номер один.', grader.call_args.args[0])
         self.assertTrue(TaskAttempt.objects.filter(task__code='AI_6_14', score=75).exists())
 
+    def test_bon_appetit_reading_saves_under_ai_10_1(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.seed()
+        with patch('api.views.check_reading_audio', return_value={
+            'ok': True, 'score': 95, 'recognized': 'Каждый день после уроков',
+        }) as check:
+            response = self.client.post('/api/reading/check', {
+                'task_id': 'lesson10_bon_appetit_reading',
+                'task_code': 'AI_10_1',
+                'student_code': TEST_STUDENT_CODE,
+                'file': SimpleUploadedFile('reading.webm', b'audio', content_type='audio/webm'),
+            })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['saved'])
+        self.assertEqual(check.call_args.kwargs['task_id'], 'lesson10_bon_appetit_reading')
+        attempt = TaskAttempt.objects.get()
+        self.assertEqual(attempt.task.code, 'AI_10_1')
+        self.assertEqual(attempt.task.lesson.position, 10)
+        self.assertEqual(attempt.score, 95)
+
     def test_moscow_reading_saves_under_ai_3_5(self):
         self.seed()
         response = self.client.post('/api/reading/complete', {

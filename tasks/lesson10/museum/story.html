@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Моя недавняя экскурсия</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    #description { display: block; margin: .6rem 0; }
+    #check-status, #feedback { overflow-wrap: anywhere; }
+    .illustration { display: block; width: min(100%, 320px); height: auto; margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Моя недавняя экскурсия</h1>
+    <p>Расскажите вслух о недавней экскурсии, затем напишите рассказ от первого лица.</p>
+  </header>
+  <main>
+    <form class="card" id="description-form" data-task-id="lesson10_museum_story" data-min-sentences="6" data-answer-label="рассказ">
+      <p id="rules">Напишите не меньше 6 предложений и не больше 2000 знаков.
+        Используйте два разных глагола движения в прошедшем времени, например «поехали» и «вернулись».</p>
+      <p>Содержание — 60 баллов, связность — 25, грамотность — 15. Зачёт от 60 баллов из 100.</p>
+      <label for="description"><strong>Ваш рассказ</strong></label>
+      <textarea id="description" rows="12" maxlength="2000" aria-describedby="rules" spellcheck="false" required></textarea>
+      <button type="submit">Проверить</button>
+      <p id="check-status" role="status"></p>
+      <ul id="feedback" hidden></ul>
+    </form>
+    <aside class="card">
+      <h2>План рассказа</h2>
+      <ol>
+        <li>Когда, куда и с кем вы ходили?</li>
+        <li>Как вы туда добрались?</li>
+        <li>Что вы увидели или сделали на экскурсии?</li>
+        <li>Что вам запомнилось и почему?</li>
+      </ol>
+      <p>Если вы давно не были на экскурсии, можно её придумать.</p>
+      <p><a href="reading.html">Прочитать текст-образец «Экскурсия в музей»</a></p>
+      <img class="illustration" src="gallery.png" width="477" height="460" alt="Посетитель смотрит на картины">
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script>
+    const TASK_CODE = "AI_10_24";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const STORY_API_BASE = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+  </script>
+  <script src="../../lesson5/picture-description.js"></script>
+</body>
+</html>

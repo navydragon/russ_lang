@@ -1,6 +1,7 @@
 "use strict";
 const storageKey = "university-questions:" + API + ":" + TASK_CODE;
 const el = id => document.getElementById(id);
+const dialogueHistory = el("history").hasAttribute("data-dialogue");
 let run = null;
 let busy = false;
 
@@ -34,14 +35,22 @@ function renderSummary() {
   el("history").replaceChildren();
   for (const item of run.answers) {
     const li = document.createElement("li");
-    li.textContent = item.question + " Ответ: " + (item.answer || "Пропущено") + " — " + feedbackText(item);
+    if (dialogueHistory) {
+      const question = document.createElement("p");
+      question.textContent = "— " + item.question;
+      const answer = document.createElement("p");
+      answer.textContent = "— " + (item.answer || "[Ответ пропущен]");
+      li.append(question, answer);
+    } else {
+      li.textContent = item.question + " Ответ: " + (item.answer || "Пропущено") + " — " + feedbackText(item);
+    }
     el("history").appendChild(li);
   }
   el("start").hidden = !run.completed;
   el("start").textContent = "Начать заново";
   el("intro").hidden = true;
 }
-function showCurrent() {
+function showCurrent(playQuestion = false) {
   renderSummary();
   el("next").hidden = true;
   el("wordFeedback").textContent = "";
@@ -52,7 +61,10 @@ function showCurrent() {
   el("questionText").textContent = run.current.question;
   const hasAudio = !!run.current.audio_path;
   el("listen").hidden = !hasAudio;
-  if (hasAudio) el("audio").src = API + run.current.audio_path + "?v=questions-1";
+  if (hasAudio) {
+    el("audio").src = API + run.current.audio_path + "?v=questions-1";
+    if (dialogueHistory && playQuestion) el("audio").play().catch(() => {});
+  }
   else { el("audio").removeAttribute("src"); el("audio").load(); }
   el("answer").value = "";
   el("answer").disabled = false;
@@ -66,7 +78,7 @@ async function begin() {
   try {
     run = await request("start", { task_code: TASK_CODE, student_code: studentCode() });
     storeRun(run.run_id);
-    showCurrent();
+    showCurrent(true);
   } catch (error) { el("error").textContent = error.message; }
   finally { busy = false; el("start").disabled = false; }
 }
@@ -90,7 +102,7 @@ async function submit(text) {
   } finally { busy = false; }
 }
 el("start").addEventListener("click", begin);
-el("next").addEventListener("click", showCurrent);
+el("next").addEventListener("click", () => showCurrent(true));
 el("answerForm").addEventListener("submit", event => {
   event.preventDefault();
   if (!el("answer").value.trim()) { el("error").textContent = "Введите ответ или нажмите «Пропустить»."; return; }

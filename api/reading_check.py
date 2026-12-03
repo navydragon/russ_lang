@@ -25,7 +25,12 @@ from .motion_verbs import REFERENCE_TEXT as MOTION_VERBS_REFERENCE_TEXT
 from .university_excursion import SPOKEN_FORMS as UNIVERSITY_EXCURSION_SPOKEN_FORMS
 from .university_excursion import SPOKEN_REFERENCE_TEXT as UNIVERSITY_EXCURSION_REFERENCE_TEXT
 from .street_meeting import REFERENCE_TEXT as STREET_MEETING_REFERENCE_TEXT
+from .seasons import REFERENCE_TEXT as SEASONS_REFERENCE_TEXT
+from .homework import REFERENCE_TEXT as HOMEWORK_REFERENCE_TEXT
+from .important_errand import REFERENCE_TEXT as IMPORTANT_ERRAND_REFERENCE_TEXT
 from .audio_duration import measure_audio_duration
+from .hobby import REFERENCE_TEXT as HOBBY_REFERENCE_TEXT
+from .twelve_seconds import REFERENCE_TEXT as TWELVE_SECONDS_REFERENCE_TEXT
 
 logger = logging.getLogger('api')
 
@@ -89,6 +94,20 @@ MOTION_VERBS_READING_TASK_ID = 'lesson8_motion_verbs_reading'
 UNIVERSITY_EXCURSION_READING_TASK_ID = 'lesson8_university_excursion_reading'
 STREET_MEETING_READING_TASK_ID = 'lesson8_street_meeting_reading'
 DIRECT_READING_CODES = {
+    'lesson10_museum_reading': 'AI_10_22',
+    'lesson10_car_reading': 'AI_10_20',
+    'lesson10_airplane_reading': 'AI_10_18',
+    'lesson10_railway_reading': 'AI_10_16',
+    'lesson10_on_the_bus_reading': 'AI_10_14',
+    'lesson10_on_the_street_reading': 'AI_10_12',
+    'lesson10_twelve_seconds_reading': 'AI_10_9',
+    'lesson10_classmates_reading': 'AI_10_7',
+    'lesson10_hobby_reading': 'AI_10_6',
+    'lesson10_choose_profession_reading': 'AI_10_4',
+    'lesson10_bon_appetit_reading': 'AI_10_1',
+    'lesson9_seasons_reading': 'AI_9_1',
+    'lesson9_homework_reading': 'AI_9_6',
+    'lesson9_important_errand_reading': 'AI_9_10',
     WINTER_HOLIDAYS_TASK_ID: 'AI_8_2',
     WINTER_HOLIDAYS_WITH_NARRATION_TASK_ID: 'AI_8_12',
     MOTION_VERBS_READING_TASK_ID: 'AI_8_4',
@@ -101,7 +120,131 @@ WINTER_HOLIDAYS_SOURCE = json.loads(
 )
 WINTER_HOLIDAYS_REFERENCE_TEXT = '\n\n'.join(WINTER_HOLIDAYS_SOURCE['paragraphs'])
 
+BON_APPETIT_SOURCE = json.loads(
+    (Path(__file__).resolve().parent.parent / 'tasks/lesson10/bon_appetit/source.json')
+    .read_text(encoding='utf-8')
+)
+
+CHOOSE_PROFESSION_SOURCE = json.loads(
+    (Path(__file__).resolve().parent.parent / 'tasks/lesson10/choose_profession/source.json')
+    .read_text(encoding='utf-8')
+)
+
+CLASSMATES_SOURCE = json.loads(
+    (Path(__file__).resolve().parent.parent / 'tasks/lesson10/classmates/source.json')
+    .read_text(encoding='utf-8')
+)
+
+ON_THE_STREET_SOURCE = json.loads(
+    (Path(__file__).resolve().parent.parent / 'tasks/lesson10/on_the_street/source.json')
+    .read_text(encoding='utf-8')
+)
+
+ON_THE_BUS_SOURCE = json.loads(
+    (Path(__file__).resolve().parent.parent / 'tasks/lesson10/on_the_bus/source.json')
+    .read_text(encoding='utf-8')
+)
+
+RAILWAY_SOURCE = json.loads(
+    (Path(__file__).resolve().parent.parent / 'tasks/lesson10/railway/source.json')
+    .read_text(encoding='utf-8')
+)
+
+AIRPLANE_SOURCE = json.loads(
+    (Path(__file__).resolve().parent.parent / 'tasks/lesson10/airplane/source.json')
+    .read_text(encoding='utf-8')
+)
+
+CAR_SOURCE = json.loads(
+    (Path(__file__).resolve().parent.parent / 'tasks/lesson10/car/source.json')
+    .read_text(encoding='utf-8')
+)
+
+MUSEUM_SOURCE = json.loads(
+    (Path(__file__).resolve().parent.parent / 'tasks/lesson10/museum/source.json')
+    .read_text(encoding='utf-8')
+)
+
 READING_TASKS: dict[str, dict[str, Any]] = {
+    'lesson10_museum_reading': {
+        'title': MUSEUM_SOURCE['title'],
+        'reference_text': '\n\n'.join(MUSEUM_SOURCE['paragraphs']),
+        'max_duration_sec': 300.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson10_car_reading': {
+        'title': CAR_SOURCE['title'],
+        'reference_text': '\n\n'.join(CAR_SOURCE['paragraphs']),
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson10_airplane_reading': {
+        'title': AIRPLANE_SOURCE['title'],
+        'reference_text': '\n\n'.join(AIRPLANE_SOURCE['paragraphs']),
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson10_railway_reading': {
+        'title': RAILWAY_SOURCE['title'],
+        'reference_text': '\n\n'.join(RAILWAY_SOURCE['paragraphs']),
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson10_on_the_bus_reading': {
+        'title': ON_THE_BUS_SOURCE['title'],
+        'reference_text': '\n\n'.join(ON_THE_BUS_SOURCE['paragraphs']),
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson10_on_the_street_reading': {
+        'title': ON_THE_STREET_SOURCE['title'],
+        'reference_text': '\n\n'.join(ON_THE_STREET_SOURCE['paragraphs']),
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson10_twelve_seconds_reading': {
+        'title': '12 секунд', 'reference_text': TWELVE_SECONDS_REFERENCE_TEXT,
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson10_classmates_reading': {
+        'title': CLASSMATES_SOURCE['title'],
+        'reference_text': '\n\n'.join(CLASSMATES_SOURCE['paragraphs']),
+        'max_duration_sec': 300.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson10_hobby_reading': {
+        'title': 'Хобби', 'reference_text': HOBBY_REFERENCE_TEXT,
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson10_choose_profession_reading': {
+        'title': 'Кем быть?',
+        'reference_text': '\n\n'.join(CHOOSE_PROFESSION_SOURCE['paragraphs']),
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson10_bon_appetit_reading': {
+        'title': BON_APPETIT_SOURCE['title'],
+        'reference_text': '\n\n'.join(BON_APPETIT_SOURCE['paragraphs']),
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson9_important_errand_reading': {
+        'title': 'Важное дело', 'reference_text': IMPORTANT_ERRAND_REFERENCE_TEXT,
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson9_homework_reading': {
+        'title': 'Трудное домашнее задание', 'reference_text': HOMEWORK_REFERENCE_TEXT,
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
+    'lesson9_seasons_reading': {
+        'title': 'Времена года в России', 'reference_text': SEASONS_REFERENCE_TEXT,
+        'max_duration_sec': 180.0, 'coverage_ratio_min': 0.60,
+        'sentence_endings': '.?!', 'max_audio_bytes': 20 * 1024 * 1024,
+    },
     WINTER_HOLIDAYS_TASK_ID: {
         'title': 'Зимние каникулы',
         'reference_text': WINTER_HOLIDAYS_REFERENCE_TEXT,

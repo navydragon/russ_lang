@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Изложение «12 секунд»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    #description { display: block; margin: .6rem 0; }
+    audio { max-width: 100%; }
+    #check-status, #feedback { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>12 секунд</h1>
+    <p>Прослушайте рассказ и напишите изложение своими словами. Обратите внимание на глаголы движения. Зачёт от 60 баллов.</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Изложение</h2>
+      <audio controls preload="metadata" src="reference.wav" aria-label="Рассказ «12 секунд»"></audio>
+      <form id="description-form" data-task-id="twelve_seconds_exposition" data-answer-label="изложение">
+        <label for="description">Ваше изложение</label>
+        <textarea id="description" rows="10" spellcheck="false" required></textarea>
+        <button type="submit">Проверить текст</button>
+        <p id="check-status" role="status"></p>
+        <ul id="feedback" hidden></ul>
+      </form>
+
+    </section>
+    <aside class="card">
+      <h2>План изложения</h2>
+      <ol>
+        <li>Где жил и работал Василий?</li>
+        <li>Василий любит музыку? Почему вы так думаете?</li>
+        <li>Чем увлекался Василий?</li>
+        <li>Почему Василий выпал из вертолёта?</li>
+        <li>Как Василий приземлился и остался живым?</li>
+        <li>Почему текст называется «12 секунд»?</li>
+      </ol>
+      <h2>Приставки движения</h2>
+      <p><strong>под- / подо-</strong> обозначает приближение. К кому? К чему? Машина подъехала к подъезду.</p>
+      <p><strong>от- / ото-</strong> обозначает удаление. От кого? От чего? Автобус отошёл от остановки.</p>
+      <p>Передавайте движения героев по смыслу. Подбирайте приставки к событиям рассказа.</p>
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script>
+    const TASK_CODE = "AI_10_11";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const STORY_API_BASE = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+  </script>
+  <script src="../../lesson5/picture-description.js"></script>
+</body>
+</html>

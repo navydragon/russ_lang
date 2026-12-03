@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Диктант «Диктант 2 — С кем говорил корреспондент?»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    main { max-width: 1150px; }
+    #audio { display: block; }
+    #answer { display: block; margin: .6rem 0; }
+    #history, #wordFeedback { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Диктант 2 — С кем говорил корреспондент?</h1>
+    <p>Прослушайте пять реплик. После каждой напишите, с кем разговаривал корреспондент. Зачёт от 60 баллов из 100.</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2 id="stepTitle">Начните диктант</h2>
+      <p id="intro" class="muted">Оценка зависит от правильно записанных слов. Регистр и пунктуация на балл не влияют.</p>
+      <button id="start" type="button">Начать диктант</button>
+      <div id="question" hidden>
+        <audio id="audio" controls preload="metadata" aria-label="Запись реплики"></audio>
+        <div class="toolbar">
+          <button id="listen" type="button" class="secondary">Прослушать с начала</button>
+        </div>
+        <form id="answerForm">
+          <label for="answer">С кем разговаривал корреспондент?</label>
+          <textarea id="answer" rows="4" maxlength="350" autocomplete="off" spellcheck="false"></textarea>
+          <div class="toolbar">
+            <button id="check" type="submit">Проверить</button>
+            <button id="skip" type="button" class="secondary">Пропустить</button>
+            <button id="next" type="button" hidden>Следующая реплика</button>
+          </div>
+        </form>
+        <p id="wordFeedback" role="status"></p>
+      </div>
+      <p id="error" role="alert"></p>
+    </section>
+    <aside class="card">
+      <img src="writing.png" alt="" width="340" height="351" style="max-width:100%;height:auto">
+      <h2>Результат</h2>
+      <strong id="total">0 / 100</strong>
+      <p id="progress">Проверено 0 из 5</p>
+      <p id="outcome" aria-live="polite"></p>
+      <p id="saved" class="muted"></p>
+      <h2>Проверенные ответы</h2>
+      <ol id="history" class="question-list"></ol>
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script>
+    const TASK_CODE = "AI_10_26";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const API = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+  </script>
+  <script src="../../lesson3/dictation_1/dictation.js?v=lesson8"></script>
+</body>
+</html>

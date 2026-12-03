@@ -4,6 +4,10 @@ from . import views
 from . import dictation_views, university_question_views
 
 urlpatterns = [
+    path('seasons/dative/check', views.word_selection_check, {'task_code': 'AI_9_2', 'show_feedback': True}),
+    path('homework/dative/check', views.word_selection_check, {'task_code': 'AI_9_7', 'show_feedback': True}),
+    path('important-errand/motion/check', views.word_selection_check, {'task_code': 'AI_9_11', 'show_feedback': True}),
+    path('twelve-seconds/motion/check', views.word_selection_check, {'task_code': 'AI_10_33', 'show_feedback': True}),
     path('university-questions/start', university_question_views.start),
     path('university-questions/state', university_question_views.state),
     path('university-questions/answer', university_question_views.answer),

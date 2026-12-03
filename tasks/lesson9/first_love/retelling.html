@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Пересказ «Первая любовь»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    #description { display: block; margin: .6rem 0; }
+    #check-status, #feedback { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Первая любовь</h1>
+    <p>Перескажите рассказ письменно. Передайте реплики героев в косвенной речи и придумайте конец истории. Зачёт от 60 баллов из 100.</p>
+  </header>
+  <main>
+    <form class="card" id="description-form" data-task-id="lesson9_first_love_retelling" data-answer-label="пересказ">
+      <p>Используйте конструкции «сказал, что…», «ответил, что…», «предложил + инфинитив», «спросила, придёт ли…» и «согласилась + инфинитив» или их смысловые аналоги.</p>
+      <label for="description"><strong>Ваш пересказ</strong></label>
+      <textarea id="description" rows="14" required></textarea>
+      <button type="submit">Проверить</button>
+      <p id="check-status" role="status"></p>
+      <ul id="feedback" hidden></ul>
+    </form>
+    <article class="card">
+      <h2>Исходный рассказ</h2>
+      <div class="source">
+        <p>— Давай пойдём на берег, — сказал он. — Я очень люблю смотреть на море.<br>
+          — Пошли, — ответила она.</p>
+        <p>Они сидели на маленькой скамейке на берегу моря. Был очень хороший летний день. Он рисовал что-то на песке.</p>
+        <p>— Что ты рисуешь? — спросила она. — Это ты?<br>
+          — Нет, это не я, — сказал он.</p>
+        <p>Рисовать было трудно. Был ветер. Песок был очень сухой. Она посмотрела на песок ещё раз и увидела, что на песке уже ничего нет.</p>
+        <p>— Ты придёшь сюда завтра? — спросила она.<br>
+          — Конечно.<br>
+          — Правда?<br>
+          — Правда, — ответил он.</p>
+        <p>Но он не пришёл завтра. Не пришёл послезавтра. Не пришёл через два дня, через месяц. Она сидела на маленькой скамейке одна. Она думала-думала и не могла понять, почему он не…</p>
+      </div>
+    </article>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script>
+    const TASK_CODE = "AI_9_9";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const STORY_API_BASE = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+  </script>
+  <script src="../../lesson5/picture-description.js"></script>
+</body>
+</html>

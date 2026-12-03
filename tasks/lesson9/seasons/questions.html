@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Письменные ответы «Времена года в России»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    .question-list { padding-left: 1.4rem; }
+    .question-list li + li { margin-top: .5rem; }
+    #description { display: block; margin: .6rem 0; }
+    #check-status, #feedback { overflow-wrap: anywhere; }
+    .illustration { display: block; max-width: 100%; height: auto; margin: 0 auto 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Времена года в России</h1>
+    <p>Письменно ответьте на четыре вопроса. Зачёт от 60 баллов из 100.</p>
+  </header>
+  <main>
+    <form class="card" id="description-form" data-task-id="lesson9_seasons_questions"
+      data-answer-label="ответы" data-coherence-label="Ясность ответов">
+      <ol class="question-list">
+        <li>Вам нравится русская зима? Почему?</li>
+        <li>Почему вам нравится или не нравится осень в России?</li>
+        <li>Что вам нравится больше: весна или лето? Почему?</li>
+        <li>Какое время года вам нравится больше всего у вас на родине?</li>
+      </ol>
+      <label for="description"><strong>Ваши ответы</strong></label>
+      <textarea id="description" rows="10" required></textarea>
+      <button type="submit">Проверить</button>
+      <p id="check-status" role="status"></p>
+      <ul id="feedback" hidden></ul>
+    </form>
+    <aside class="card">
+      <img class="illustration" src="illustration.png" alt="Дети в зимней одежде возле нарядной ёлки"
+        width="1024" height="1024">
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script>
+    const TASK_CODE = "AI_9_3";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const STORY_API_BASE = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+
+  </script>
+  <script src="../../lesson5/picture-description.js"></script>
+</body>
+</html>

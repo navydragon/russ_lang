@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Чтение «Времена года в России»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    #result { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Времена года в России</h1>
+    <p>Прочитайте текст вслух и запишите своё чтение. У вас до трёх минут. Зачёт от 60 баллов.</p>
+  </header>
+  <main>
+    <article class="card">
+      <div class="toolbar" aria-label="Запись чтения">
+        <button id="record" type="button" disabled>Начать запись</button>
+        <button id="stop" class="secondary" type="button" disabled>Остановить</button>
+        <button id="check" type="button" disabled>Проверить</button>
+        <strong id="timer">0:00 / 3:00</strong>
+      </div>
+      <audio id="player" controls hidden aria-label="Ваша запись"></audio>
+      <p id="status" class="muted" role="status">Загружаем текст…</p>
+      <div id="source" class="source" aria-label="Текст для чтения"></div>
+    </article>
+    <aside class="card">
+      <h2>Результат</h2>
+      <div id="result" class="result" aria-live="polite">—</div>
+      <img src="illustration.png" alt="Дети в зимней одежде возле нарядной ёлки"
+        width="1024" height="1024" style="display: block; max-width: 100%; height: auto; margin-top: 1rem;">
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script src="../../lesson7/faculty.js"></script>
+  <script>
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const API = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+    const TASK_ID = "lesson9_seasons_reading";
+    const TASK_CODE = "AI_9_1";
+    const MAX_SECONDS = 180;
+    const stopButton = document.getElementById("stop");
+
+
+    async function loadText() {
+      const response = await fetch("source.json");
+      if (!response.ok) throw new Error("Не удалось загрузить текст задания.");
+      return response.json();
+    }
+  </script>
+  <script src="../../lesson5/reading.js"></script>
+</body>
+</html>

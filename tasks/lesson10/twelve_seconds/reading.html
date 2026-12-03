@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Чтение «12 секунд»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    audio { max-width: 100%; }
+    #result { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>12 секунд</h1>
+    <p>Послушайте образец. Затем прочитайте обе части текста вслух и запишите своё чтение. У вас до трёх минут. Зачёт от 60 баллов.</p>
+  </header>
+  <main>
+    <article class="card">
+      <h2 id="sample-title">Образец чтения</h2>
+      <audio id="narration" controls preload="metadata" src="reference.wav" aria-labelledby="sample-title"></audio>
+      <div class="toolbar" aria-label="Запись чтения">
+        <button id="record" type="button" disabled>Начать запись</button>
+        <button id="stop" class="secondary" type="button" disabled>Остановить</button>
+        <button id="check" type="button" disabled>Проверить</button>
+        <strong id="timer">0:00 / 3:00</strong>
+      </div>
+      <audio id="player" controls hidden aria-label="Ваша запись"></audio>
+      <p id="status" class="muted" role="status">Загружаем текст…</p>
+      <div id="source" class="source" aria-label="Текст для чтения"></div>
+    </article>
+    <aside class="card">
+      <h2>Результат</h2>
+      <div id="result" class="result" aria-live="polite">—</div>
+      <img src="pilot-helicopter.png" width="359" height="263" alt="Лётчик и вертолёт" style="max-width:100%;height:auto;margin-top:1rem">
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script src="../../lesson7/faculty.js"></script>
+  <script>
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const API = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+    const TASK_ID = "lesson10_twelve_seconds_reading";
+    const TASK_CODE = "AI_10_9";
+    const MAX_SECONDS = 180;
+    const narration = document.getElementById("narration");
+    const stopButton = document.getElementById("stop");
+    narration.addEventListener("play", () => {
+      if (!stopButton.disabled) narration.pause();
+    });
+    document.getElementById("record").addEventListener("click", () => narration.pause());
+    async function loadText() {
+      const response = await fetch("source.json");
+      if (!response.ok) throw new Error("Не удалось загрузить текст задания.");
+      return response.json();
+    }
+  </script>
+  <script src="../../lesson5/reading.js"></script>
+</body>
+</html>

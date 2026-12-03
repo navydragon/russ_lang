@@ -44,7 +44,28 @@ RED_SQUARE_SENTENCES = tuple(json.loads(
 )['sentences'])
 RED_SQUARE_WORD_COUNT = sum(len(re.findall(r'\w+', sentence)) for sentence in RED_SQUARE_SENTENCES)
 
+DIALOGUES = tuple(json.loads((Path(__file__).resolve().parent.parent / 'tasks/lesson10/dialogue_dictation/source.json').read_text(encoding='utf-8')))
+
+CORRESPONDENT_ANSWERS = (
+    'с преподавателем', 'со студентом', 'с переводчиком', 'с артистом', 'со спортсменом',
+)
+
+PROFESSION_ANSWERS = (
+    'Анна хочет стать физиком.', 'Нина хочет стать историком.',
+    'Владимир хочет стать математиком.', 'Игорь хочет стать механиком.',
+    'Антон хочет стать химиком.',
+)
+
 TASKS = {
+    'AI_10_27': {
+        'count': len(PROFESSION_ANSWERS), 'lesson': 10, 'directory': 'professions_dictation',
+        'answers': PROFESSION_ANSWERS, 'text_word_count': 20, 'max_answer_length': 350,
+    },
+    'AI_10_26': {
+        'count': len(CORRESPONDENT_ANSWERS), 'lesson': 10, 'directory': 'correspondent',
+        'answers': CORRESPONDENT_ANSWERS, 'text_word_count': 10, 'max_answer_length': 350,
+    },
+    'AI_10_25': {'count': 4, 'lesson': 10, 'directory': 'dialogue_dictation', 'answers': DIALOGUES, 'text_word_count': sum(len(re.findall(r'\w+', t)) for t in DIALOGUES), 'max_answer_length': 1000},
     'AI_3_10': {'count': len(NOVGOROD_SENTENCES), 'directory': 'novgorod_dictation',
                 'answers': NOVGOROD_SENTENCES, 'text_word_count': NOVGOROD_WORD_COUNT},
     'AI_8_14': {
@@ -78,6 +99,11 @@ def grade_answer(word_id, answer, task_code=TASK_CODE):
                 current.append(min(current[-1] + 1, previous[j] + 1, previous[j-1] + (token != other)))
             previous = current
         errors = previous[-1]
+        if task_code == 'AI_10_27':
+            if actual == target[-1:]:
+                errors = 0
+            elif target[-1] not in actual:
+                errors = max(errors, len(target))
         credited = max(0, len(target) - errors)
         return {'word_id': word_id, 'answer': answer, 'expected': expected,
                 'word_count': len(target), 'correct_words': credited, 'word_errors': errors,

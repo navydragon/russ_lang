@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вопросы по тексту «Приятного аппетита!»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    #question, details { margin-top: 1rem; }
+    details .source { margin-top: .75rem; }
+    #questionContext { border-left: 3px solid #1768e5; margin: 0 0 1rem; padding-left: .75rem; }
+    mark { background: #dcecff; color: inherit; font-weight: 700; }
+    #answer { display: block; }
+    #history, #wordFeedback { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Приятного аппетита!</h1>
+    <p>Задайте вопросы к 10 выделенным формам. Сначала произнесите вопрос вслух, затем запишите его. За каждый вопрос можно получить до 5 баллов за смысл и до 5 за написание. Зачёт от 60 баллов из 100.</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Пример</h2>
+      <p>Каждый день после уроков мы <mark>с Даней</mark> обедаем вместе.</p>
+      <p><strong>С кем ты обедаешь после уроков?</strong> — С Даней.</p>
+      <h2 id="stepTitle">Начните задание</h2>
+      <p id="intro" class="muted">Выделенная форма должна отвечать на ваш вопрос. После проверки вопрос изменить нельзя.</p>
+      <button id="start" type="button">Начать задание</button>
+      <div id="question" hidden>
+        <p id="questionContext"></p>
+        <h2 id="questionText"></h2>
+        <form id="answerForm">
+          <label for="answer">Ваш вопрос</label>
+          <textarea id="answer" maxlength="500" spellcheck="false" aria-describedby="questionContext questionText"></textarea>
+          <div class="toolbar">
+            <button id="check" type="submit">Проверить</button>
+            <button id="skip" type="button" class="secondary">Пропустить</button>
+            <button id="next" type="button" hidden>Следующая форма</button>
+          </div>
+        </form>
+        <p id="wordFeedback" role="status"></p>
+      </div>
+      <p id="error" role="alert"></p>
+      <details>
+        <summary>Полный текст</summary>
+        <div id="source" class="source"></div>
+      </details>
+    </section>
+    <aside class="card">
+      <h2>Результат</h2>
+      <strong id="total">0 / 100</strong>
+      <p id="progress">Проверено 0 из 10</p>
+      <p id="outcome" aria-live="polite"></p>
+      <p id="saved" class="muted"></p>
+      <h2>Проверенные вопросы</h2>
+      <ol id="history" class="question-list"></ol>
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script src="../../lesson7/faculty.js"></script>
+  <script>
+    const TASK_CODE = "AI_10_2";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const API = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+
+    async function showSource() {
+      const response = await fetch("source.json");
+      if (!response.ok) throw new Error("Не удалось загрузить текст.");
+      const data = await response.json();
+      renderParagraphs(document.getElementById("source"), data.paragraphs);
+    }
+
+    showSource().catch(() => {
+      document.getElementById("source").textContent = "Не удалось загрузить текст.";
+    });
+  </script>
+  <script src="../../lesson7/faculty_questions/questions.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Пересказ «12 секунд»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    #description { display: block; margin: .6rem 0; }
+    #check-status, #feedback { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>12 секунд</h1>
+    <p>Письменно перескажите текст по опорным вопросам. Зачёт от 60 баллов.</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Письменный пересказ</h2>
+      <form id="description-form" data-task-id="twelve_seconds_retelling" data-answer-label="пересказ">
+        <label for="description">Ваш пересказ</label>
+        <textarea id="description" rows="10" spellcheck="false" required></textarea>
+        <button type="submit">Проверить текст</button>
+        <p id="check-status" role="status"></p>
+        <ul id="feedback" hidden></ul>
+      </form>
+
+    </section>
+    <aside class="card">
+      <h2>Вопросы для пересказа</h2>
+      <ol>
+        <li>Где жил и работал Василий?</li>
+        <li>Василий любит музыку? Почему вы так думаете?</li>
+        <li>Чем увлекался Василий?</li>
+        <li>Почему Василий выпал из вертолёта?</li>
+        <li>Как Василий приземлился и остался живым?</li>
+        <li>Почему текст называется «12 секунд»?</li>
+      </ol>
+      <details id="sourceDetails">
+        <summary>Текст рассказа</summary>
+        <div id="source" class="source"></div>
+      </details>
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script src="../../lesson7/faculty.js"></script>
+  <script>
+    const TASK_CODE = "AI_10_10";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const STORY_API_BASE = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+    const source = document.getElementById("source");
+    fetch("source.json").then(response => {
+      if (!response.ok) throw new Error("Не удалось загрузить текст");
+      return response.json();
+    }).then(data => renderParagraphs(source, data.paragraphs)).catch(() => {
+      source.textContent = "Не удалось загрузить текст.";
+    });
+  </script>
+  <script src="../../lesson5/picture-description.js"></script>
+</body>
+</html>

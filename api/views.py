@@ -9,6 +9,10 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from courses.services import parse_ispring_post, save_quiz_result
+from .seasons import WORDS as SEASONS_WORDS, DATIVE_INDEXES
+from .homework import WORDS as HOMEWORK_WORDS, DATIVE_INDEXES as HOMEWORK_DATIVE_INDEXES
+from .twelve_seconds import WORDS as TWELVE_SECONDS_WORDS, PREFIXED_MOTION_INDEXES
+from .important_errand import WORDS as IMPORTANT_ERRAND_WORDS, MOTION_VERB_INDEXES as IMPORTANT_ERRAND_MOTION_INDEXES
 from .reading_check import DIRECT_READING_CODES, READING_TASKS, check_reading_audio
 from .retelling_check import check_retelling_audio, MAX_AUDIO_BYTES, RETELLING_TASKS
 from .audio_duration import AudioDurationError
@@ -144,7 +148,16 @@ def story_check(request):
         'lesson8_motion_verbs_retelling': 'AI_8_5',
         'lesson8_street_description': 'AI_8_6',
         'lesson8_free_time_story': 'AI_8_11',
+        'lesson10_meals_story': 'AI_10_3',
+        'lesson10_museum_story': 'AI_10_24',
+        'lesson10_engineer_story': 'AI_10_5',
+        'twelve_seconds_retelling': 'AI_10_10',
+        'twelve_seconds_exposition': 'AI_10_11',
         'lesson8_winter_holidays_questions': 'AI_8_13',
+        'lesson9_seasons_questions': 'AI_9_3',
+        'lesson9_vovochka_questions': 'AI_9_4',
+        'lesson9_vovochka_retelling': 'AI_9_5',
+        'lesson9_first_love_retelling': 'AI_9_9',
         'lesson5_student_story': 'AI_5_10',
         'lesson5_favorite_city_story': 'AI_5_12',
         'lesson6_university_story': 'AI_6_6',
@@ -159,6 +172,9 @@ def story_check(request):
 
     if not text:
         return JsonResponse({'error': 'Text is required'}, status=400)
+
+    if task_id == 'lesson10_museum_story' and len(text) > 2000:
+        return JsonResponse({'error': 'Рассказ должен быть не длиннее 2000 знаков.'}, status=400)
 
     try:
         result = check_story(task_id, text)
@@ -605,6 +621,10 @@ def neighborhood_verbs_check(request):
 
 
 _WORD_SELECTION_TASKS = {
+    'AI_9_2': (SEASONS_WORDS, DATIVE_INDEXES, 'seasons_dative_check'),
+    'AI_9_7': (HOMEWORK_WORDS, HOMEWORK_DATIVE_INDEXES, 'homework_dative_check'),
+    'AI_9_11': (IMPORTANT_ERRAND_WORDS, IMPORTANT_ERRAND_MOTION_INDEXES, 'important_errand_motion_check'),
+    'AI_10_33': (TWELVE_SECONDS_WORDS, PREFIXED_MOTION_INDEXES, 'twelve_seconds_motion_check'),
     'AI_6_2': (PROFESSION_WORDS, ACCUSATIVE_INDEXES, 'profession_accusative_check'),
     'AI_6_15': (ARBAT_WORDS, GENITIVE_INDEXES, 'arbat_genitive_check'),
     'AI_6_8': (BIOGRAPHY_WORDS, BIOGRAPHY_GENITIVE_INDEXES, 'biography_genitive_check'),

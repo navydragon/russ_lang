@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Глаголы движения · 12 секунд</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <link rel="stylesheet" href="../../lesson6/word_selection.css">
+  <style>
+    main { max-width: 1160px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>12 секунд</h1>
+    <p>В обеих частях выделите приставочные формы глаголов «идти» и «лететь». Повторяющиеся формы выделяйте каждый раз. Зачёт от 60 баллов.</p>
+  </header>
+  <main>
+    <article class="card">
+      <div id="source" class="source" aria-label="Текст для выделения слов"></div>
+      <div class="toolbar">
+        <button id="check" type="button" disabled>Проверить</button>
+        <button id="clear" type="button" class="secondary" disabled>Сбросить выделение</button>
+      </div>
+      <p id="error" role="status"></p>
+    </article>
+    <aside class="card">
+      <h2>Результат</h2>
+      <div id="result" class="result" aria-live="polite">—</div>
+      <details>
+        <summary>Значения приставок</summary>
+        <p><strong>во-</strong> в слове «вошёл» означает движение внутрь.</p>
+        <p><strong>по-</strong> в словах «полетел», «полететь» и «пойду» обозначает начало движения или отправление.</p>
+        <p><strong>у-</strong> в слове «ушёл» означает удаление от места.</p>
+      </details>
+      <img src="book.png" width="48" height="48" alt="">
+      <img src="pencil.png" width="48" height="48" alt="">
+      <img src="pilot-helicopter.png" width="359" height="263" alt="Лётчик и вертолёт" style="max-width:100%;height:auto;margin-top:1rem">
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script src="../../lesson7/faculty.js"></script>
+  <script>
+    const TASK_CODE = "AI_10_33";
+    const CHECK_PATH = "/api/twelve-seconds/motion/check";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const CHECK_API = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+  </script>
+  <script src="../../lesson6/word_selection.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Что я ем на завтрак, обед и ужин</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../lesson7/excursion.css">
+  <style>
+    #description { display: block; margin: .6rem 0; }
+    #check-status, #feedback { overflow-wrap: anywhere; }
+    .illustration { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Завтрак, обед и ужин</h1>
+    <p>Напишите, что вы обычно едите на завтрак, обед и ужин. Зачёт от 60 баллов из 100.</p>
+  </header>
+  <main>
+    <form class="card" id="description-form" data-task-id="lesson10_meals_story" data-answer-label="рассказ" data-coherence-label="Ясность">
+      <label for="description"><strong>Ваш рассказ</strong></label>
+      <textarea id="description" rows="12" spellcheck="false" required></textarea>
+      <button type="submit">Проверить</button>
+      <p id="check-status" role="status"></p>
+      <ul id="feedback" hidden></ul>
+    </form>
+    <aside class="card">
+      <img class="illustration" src="illustration.png" width="481" height="376" alt="Разные варианты завтрака">
+    </aside>
+  </main>
+  <script src="../../api-config.js"></script>
+  <script>
+    const TASK_CODE = "AI_10_3";
+    const isLocalServer = location.protocol === "http:"
+      && ["localhost", "127.0.0.1"].includes(location.hostname);
+    const STORY_API_BASE = isLocalServer ? location.origin : window.ANALYZER_CONFIG.apiBaseUrl;
+  </script>
+  <script src="../../lesson5/picture-description.js"></script>
+</body>
+</html>
