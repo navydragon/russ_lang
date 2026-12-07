@@ -2,8 +2,10 @@ import hashlib
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction, DatabaseError
+from django.urls import reverse
 
 from courses.course_sync import COURSE_NAME, DEFAULT_TASKS_FILE, read_regular_tasks, build_plan, apply_plan
+from courses.models import Task
 from courses.task_catalog import TASK_CATALOG
 
 
@@ -42,9 +44,19 @@ class Command(BaseCommand):
                     self.stdout.write(f'Урок {number}: обычных {sum(t.lesson == number for t in regular)}, ИИ {len(ai)}' + (f' ({", ".join(ai)})' if ai else ''))
                 if options['apply']:
                     course = apply_plan(plan)
-                    self.stdout.write(self.style.SUCCESS(f'Применено. ID курса: {course.pk}. Существующие результаты сохранены.'))
+                    task_ids = dict(Task.objects.filter(
+                        lesson__course=course,
+                        code__in=[item.code for item in TASK_CATALOG],
+                    ).values_list('code', 'pk'))
                 else:
                     self.stdout.write('Только план, изменений в БД нет. Для записи добавьте --apply.')
+            if options['apply']:
+                self.stdout.write(self.style.SUCCESS(f'Применено. ID курса: {course.pk}. Существующие результаты сохранены.'))
+                self.stdout.write('Код ИИ-задания\tID задания\tСтраница Django')
+                for item in TASK_CATALOG:
+                    task_id = task_ids[item.code]
+                    url = reverse('student-assignment', args=[task_id]) if item.html_path else ''
+                    self.stdout.write(f'{item.code}\t{task_id}\t{url}')
         except DatabaseError as exc:
             raise CommandError(
                 'Не удалось выполнить синхронизацию БД. Изменения транзакции отменены. '

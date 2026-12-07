@@ -187,7 +187,7 @@ def _find_student(parsed_data: dict) -> Optional[Student]:
     return None
 
 
-def save_quiz_result(parsed_data: dict, html_body: Optional[str] = None) -> bool:
+def save_quiz_result(parsed_data: dict, html_body: Optional[str] = None, *, assignment=None) -> bool:
     """
     Сохраняет результат выполнения задания в базу данных.
 
@@ -217,20 +217,30 @@ def save_quiz_result(parsed_data: dict, html_body: Optional[str] = None) -> bool
             )
             return False
 
-        student = _find_student(parsed_data)
-        if not student:
-            logger.error(f"Студент не найден по коду: {student_code}")
-            return False
+        if assignment is not None:
+            student, task = assignment
+            if task.code != task_code or student.code != student_code:
+                return False
+        else:
+            from django.conf import settings
+            from courses.assignment_access import AI_RESULT_CODES
 
-        # Находим задание по коду (точное совпадение)
-        try:
-            task = Task.objects.get(code=task_code)
-        except Task.DoesNotExist:
-            logger.error(f"Задание с кодом {task_code} не найдено")
-            return False
-        except Exception as e:
-            logger.error(f"Ошибка поиска задания с кодом {task_code}: {e}")
-            return False
+            if settings.WEBSOFT_ASSIGNMENT_TOKEN and (
+                task_code in AI_RESULT_CODES or task_code.upper().startswith('AI_')
+            ):
+                return False
+            student = _find_student(parsed_data)
+            if not student:
+                logger.error(f"Студент не найден по коду: {student_code}")
+                return False
+            try:
+                task = Task.objects.get(code=task_code)
+            except Task.DoesNotExist:
+                logger.error(f"Задание с кодом {task_code} не найдено")
+                return False
+            except Task.MultipleObjectsReturned:
+                logger.error(f"Найдено несколько заданий с кодом {task_code}")
+                return False
         
         date_value = parsed_data.get('date')
         if isinstance(date_value, datetime):

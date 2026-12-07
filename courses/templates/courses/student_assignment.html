@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ task.name }}</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+      font: 1rem/1.5 system-ui, sans-serif; color: #17243b; background: #f4f6fa }
+    header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem;
+      justify-content: space-between; padding: 1rem clamp(1rem, 4vw, 3rem); background: white;
+      border-bottom: 1px solid #d5dfec }
+    h1 { font-size: clamp(1.2rem, 3vw, 1.6rem); margin: 0 }
+    header p { margin: .25rem 0 0; color: #495c75 }
+    button { font: inherit; cursor: pointer; border: 1px solid #315993; border-radius: .45rem;
+      padding: .5rem .85rem; background: white; color: #244b82 }
+    button:hover { background: #edf4ff }
+    main { flex: 1; display: grid }
+    iframe { width: 100%; height: 100%; min-height: 70dvh; border: 0 }
+    dialog { width: min(94vw, 42rem); max-height: 85dvh; border: 1px solid #d5dfec;
+      border-radius: .7rem; padding: 1.25rem }
+    dialog::backdrop { background: #14203799 }
+    dialog h2 { margin: 0 0 .75rem }
+    dialog form { float: right; margin-left: .5rem }
+    dialog li + li { margin-top: 1rem }
+    dialog li p { margin: .3rem 0; white-space: pre-wrap; overflow-wrap: anywhere }
+    dialog nav { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1>{{ task.name }}</h1><p>Ученик: {{ student }}</p></div>
+    <button id="open-history" type="button" aria-haspopup="dialog">Прошлые попытки</button>
+  </header>
+  <main>
+    <iframe src="{% url 'assignment-exercise' task.pk exercise %}" title="{{ task.name }}" allow="microphone"></iframe>
+  </main>
+  <dialog id="history" aria-labelledby="history-title">
+    <form method="dialog"><button>Закрыть</button></form>
+    <h2 id="history-title">Прошлые попытки</h2>
+    <div id="history-content" aria-live="polite"></div>
+  </dialog>
+  <script>
+    const historyDialog = document.getElementById('history');
+    const content = document.getElementById('history-content');
+    const attemptsUrl = "{% url 'assignment-attempts' task.pk %}";
+    const exerciseProof = "{{ exercise_proof|escapejs }}";
+    let activeRequest;
+
+    async function loadAttempts(url) {
+      activeRequest?.abort();
+      const request = new AbortController();
+      activeRequest = request;
+      content.textContent = 'Загрузка…';
+      try {
+        const response = await fetch(url, {
+          signal: request.signal,
+          headers: { 'X-Assignment-Exercise': exerciseProof },
+        });
+        if (response.status === 401 || response.status === 403) {
+          content.textContent = 'Сессия истекла. Откройте задание снова из WebSoft.';
+        } else if (response.ok) {
+          content.innerHTML = await response.text();
+        } else {
+          throw new Error('Не удалось получить историю');
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          content.textContent = 'Не удалось загрузить попытки. Попробуйте ещё раз.';
+        }
+      }
+    }
+
+    document.getElementById('open-history').addEventListener('click', () => {
+      historyDialog.showModal();
+      loadAttempts(attemptsUrl);
+    });
+    content.addEventListener('click', event => {
+      const link = event.target.closest('a[data-page]');
+      if (link) {
+        event.preventDefault();
+        loadAttempts(link.href);
+      }
+    });
+    historyDialog.addEventListener('close', () => activeRequest?.abort());
+  </script>
+</body>
+</html>

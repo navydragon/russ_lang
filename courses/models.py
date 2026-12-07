@@ -186,6 +186,15 @@ class TaskAttempt(models.Model):
         return f"{self.student} - {self.task} [{status}] {self.datetime.strftime('%Y-%m-%d %H:%M')}"
 
 
+class AssignmentLaunch(models.Model):
+    """Одноразовый запуск из авторизованной сессии WebSoft."""
+
+    token_digest = models.CharField(max_length=64, primary_key=True)
+    student = models.ForeignKey(Student, on_delete=models.CASCADE)
+    task = models.ForeignKey(Task, on_delete=models.CASCADE)
+    expires_at = models.DateTimeField(db_index=True)
+
+
 class AssignmentReviewConfirmation(models.Model):
     """Общее подтверждение проверки задания по его коду."""
     task_code = models.CharField(max_length=64, unique=True)

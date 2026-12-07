@@ -11,6 +11,8 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from .dictation import TASKS, PASSING_SCORE, choose_words, grade_answer, public_state, run_score
+from courses.assignment_access import owns_exercise_run, set_exercise_run_owner
+
 from .story_llm import StoryCheckResult
 from .views import _persist_story_attempt
 
@@ -36,7 +38,10 @@ def _find_session(run_id, lock=False):
 
 
 def _response(run_id, run, **extra):
-    response = JsonResponse({**public_state(run_id, run), **extra})
+    state = public_state(run_id, run)
+    if 'assignment_student_id' in run:
+        state['authenticated'] = True
+    response = JsonResponse({**state, **extra})
     response['Cache-Control'] = 'no-store'
     return response
 
@@ -52,6 +57,8 @@ def start(request):
         return JsonResponse({'error': 'Неверный код ученика.'}, status=400)
     task_code = body['task_code']
     run = {'task_code': task_code, 'student_code': student_code.strip(), 'words': choose_words(task_code), 'answers': []}
+    if not set_exercise_run_owner(request, run):
+        return JsonResponse({'error': 'Неверный код задания.'}, status=400)
     store = SessionStore()
     store.set_expiry(86400)
     store['ai_dictation'] = run
@@ -63,7 +70,7 @@ def start(request):
 def state(request):
     run_id = request.GET.get('run_id')
     session = _find_session(run_id)
-    if not session:
+    if not session or not owns_exercise_run(request, session.get_decoded()['ai_dictation']):
         return JsonResponse({'error': 'Набор не найден или срок его действия истёк.'}, status=404)
     return _response(run_id, session.get_decoded()['ai_dictation'])
 
@@ -77,7 +84,7 @@ def answer(request):
         return JsonResponse({'error': 'Неверный запрос.'}, status=400)
     run_id = body.get('run_id')
     session = _find_session(run_id, lock=True)
-    if not session:
+    if not session or not owns_exercise_run(request, session.get_decoded()['ai_dictation']):
         return JsonResponse({'error': 'Набор не найден или срок его действия истёк.'}, status=404)
     data = session.get_decoded()
     run = data['ai_dictation']
@@ -106,7 +113,7 @@ def answer(request):
             errors=[], recommendations=[], quality_notes=('Баллы: 100 × зачтённые слова / все слова исходного текста.' if 'text_word_count' in config else '10 баллов за верную форму множественного числа.' if task_code == 'AI_3_9' else '10 баллов за каждое существительное.' if task_code == 'AI_3_8' else '5 баллов за существительное и 5 за местоимение.'),
         )
         run['saved'], run['save_error'] = _persist_story_attempt(
-            run['student_code'], task_code, summary.normalized, summary,
+            run['student_code'], task_code, summary.normalized, summary, request=request,
             source='dictation_check', extra_result={'run_id': run_id, 'answers': run['answers']},
         )
     session.session_data = SessionStore().encode(data)

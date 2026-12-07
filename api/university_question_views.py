@@ -12,6 +12,8 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from .university_questions import TASKS, PASSING_SCORE, choose_words, grade_answer, public_state, run_score
+from courses.assignment_access import owns_exercise_run, set_exercise_run_owner
+
 from .story_llm import StoryCheckResult
 from .views import _persist_story_attempt
 
@@ -52,6 +54,8 @@ def _response(run_id, run, **extra):
                  'saved': run.get('saved', False), 'save_error': run.get('save_error')}
     else:
         state = public_state(run_id, run)
+    if 'assignment_student_id' in run:
+        state['authenticated'] = True
     response = JsonResponse({**state, **extra})
     response['Cache-Control'] = 'no-store'
     return response
@@ -74,6 +78,8 @@ def start(request):
     run = {'task_code': task_code, 'student_code': student_code.strip(), 'words': choose_words(task_code), 'answers': []}
     if task_code in ('AI_7_4', 'AI_7_6'):
         run['question_version'] = 2
+    if not set_exercise_run_owner(request, run):
+        return JsonResponse({'error': 'Неверный код задания.'}, status=400)
     store = SessionStore()
     store.set_expiry(86400)
     store['ai_university_questions'] = run
@@ -85,7 +91,7 @@ def start(request):
 def state(request):
     run_id = request.GET.get('run_id')
     session = _find_session(run_id)
-    if not session:
+    if not session or not owns_exercise_run(request, session.get_decoded()['ai_university_questions']):
         return JsonResponse({'error': 'Набор не найден или срок его действия истёк.'}, status=404)
     return _response(run_id, session.get_decoded()['ai_university_questions'])
 
@@ -99,7 +105,7 @@ def answer(request):
         return JsonResponse({'error': 'Неверный запрос.'}, status=400)
     run_id = body.get('run_id')
     session = _find_session(run_id, lock=True)
-    if not session:
+    if not session or not owns_exercise_run(request, session.get_decoded()['ai_university_questions']):
         return JsonResponse({'error': 'Набор не найден или срок его действия истёк.'}, status=404)
     data = session.get_decoded()
     run = data['ai_university_questions']
@@ -144,7 +150,7 @@ def answer(request):
                 f'Итог: {word_count} ответов приведены к шкале 0–100.'),
         )
         run['saved'], run['save_error'] = _persist_story_attempt(
-            run['student_code'], task_code, summary.normalized, summary,
+            run['student_code'], task_code, summary.normalized, summary, request=request,
             source='university_questions_check', extra_result={'run_id': run_id, 'answers': run['answers']},
         )
     session.session_data = SessionStore().encode(data)

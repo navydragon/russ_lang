@@ -39,14 +39,31 @@ def _is_usable_task_code(task_code: str) -> bool:
     return bool(task_code) and not task_code.startswith(_TASK_CODE_PLACEHOLDER_PREFIX)
 
 
+def _save_checked_result(parsed_data, request):
+    student = getattr(request, 'assignment_student', None)
+    if student is None:
+        return save_quiz_result(parsed_data)
+    task = request.assignment_task
+    if parsed_data['task_code'] != task.code:
+        return False
+    parsed_data.update(sid=student.code, user_id=student.code)
+    return save_quiz_result(parsed_data, assignment=(student, task))
+
+
+def _result_student_code(request, claimed_code):
+    student = getattr(request, 'assignment_student', None)
+    return student.code if student is not None else claimed_code
+
+
 def _persist_story_attempt(
     student_code: str,
     task_code: str,
     text: str,
     result,
-    *, source='story_check', extra_result=None,
+    *, source='story_check', extra_result=None, request=None,
 ) -> Tuple[bool, Optional[str]]:
     """Save AI check as TaskAttempt. Returns (saved, save_error)."""
+    student_code = _result_student_code(request, student_code)
     if not student_code:
         return False, 'student_code is required'
     if not _is_usable_task_code(task_code):
@@ -80,7 +97,7 @@ def _persist_story_attempt(
         'results_content': results_content,
     }
     try:
-        saved = save_quiz_result(parsed_data)
+        saved = _save_checked_result(parsed_data, request)
     except Exception as e:
         logger.exception('Story attempt save failed: %s', e)
         return False, 'save_quiz_result raised an exception'
@@ -186,7 +203,7 @@ def story_check(request):
         return JsonResponse({'error': 'LLM request failed'}, status=502)
 
     response = result.model_dump()
-    saved, save_error = _persist_story_attempt(student_code, task_code, text, result)
+    saved, save_error = _persist_story_attempt(student_code, task_code, text, result, request=request)
     response['saved'] = saved
     if save_error:
         response['save_error'] = save_error
@@ -229,7 +246,7 @@ def retelling_check(request):
         return JsonResponse({'error': 'Не удалось проверить пересказ. Попробуйте ещё раз.'}, status=502)
     student_code = request.POST.get('student_code', '').strip()
     saved, save_error = _persist_story_attempt(
-        student_code, task_code, speech['recognized'], result,
+        student_code, task_code, speech['recognized'], result, request=request,
         source='retelling_check', extra_result=speech,
     )
     response = {**result.model_dump(), **speech, 'saved': saved}
@@ -300,7 +317,7 @@ def picture_question_check(request):
 
     student_code = request.POST.get('student_code', '').strip()
     saved, save_error = _persist_story_attempt(
-        student_code, task_code, rubric_context, result,
+        student_code, task_code, rubric_context, result, request=request,
         source='picture_question_check',
         extra_result={'mode': mode, 'picture_index': int(picture_index), 'recognized': recognized or None},
     )
@@ -318,7 +335,9 @@ def _persist_speaking_attempt(
     task_code: str,
     task_id: str,
     steps: list,
+    *, request=None,
 ) -> Tuple[bool, Optional[str]]:
+    student_code = _result_student_code(request, student_code)
     if not student_code:
         return False, 'student_code is required'
     if not _is_usable_task_code(task_code):
@@ -347,7 +366,7 @@ def _persist_speaking_attempt(
         'results_content': results_content,
     }
     try:
-        saved = save_quiz_result(parsed_data)
+        saved = _save_checked_result(parsed_data, request)
     except Exception as e:
         logger.exception('Speaking attempt save failed: %s', e)
         return False, 'save_quiz_result raised an exception'
@@ -408,7 +427,7 @@ def speaking_complete(request):
     task_id = (body.get('task_id') or '').strip()
     steps = body.get('steps') or []
 
-    saved, save_error = _persist_speaking_attempt(student_code, task_code, task_id, steps)
+    saved, save_error = _persist_speaking_attempt(student_code, task_code, task_id, steps, request=request)
     response = {'saved': saved, 'ok': True}
     if save_error:
         response['save_error'] = save_error
@@ -428,7 +447,9 @@ def _persist_reading_attempt(
     check_result: dict,
     *,
     save_failed: bool = False,
+    request=None,
 ) -> Tuple[bool, Optional[str]]:
+    student_code = _result_student_code(request, student_code)
     if not student_code:
         return False, 'student_code is required'
     if not _is_usable_task_code(task_code):
@@ -469,7 +490,7 @@ def _persist_reading_attempt(
         'results_content': results_content,
     }
     try:
-        saved = save_quiz_result(parsed_data)
+        saved = _save_checked_result(parsed_data, request)
     except Exception as e:
         logger.exception('Reading attempt save failed: %s', e)
         return False, 'save_quiz_result raised an exception'
@@ -529,7 +550,7 @@ def reading_check(request):
     if direct_save_code:
         saved, save_error = _persist_reading_attempt(
             request.POST.get('student_code', '').strip(), direct_save_code,
-            task_id, result, save_failed=True,
+            task_id, result, save_failed=True, request=request,
         )
         result['saved'] = saved
         if save_error:
@@ -578,9 +599,9 @@ def reading_complete(request):
         except (KeyError, ValueError, TypeError):
             return JsonResponse({'error': 'Некорректный результат чтения.'}, status=400)
         saved, save_error = _persist_story_attempt(student_code, task_code, result.normalized, result,
-                                                  source='reading_complete', extra_result=check_result)
+                                                  source='reading_complete', extra_result=check_result, request=request)
     else:
-        saved, save_error = _persist_reading_attempt(student_code, task_code, task_id, check_result)
+        saved, save_error = _persist_reading_attempt(student_code, task_code, task_id, check_result, request=request)
     response = {'saved': saved, 'ok': bool(check_result.get('ok'))}
     if save_error:
         response['save_error'] = save_error
@@ -614,7 +635,10 @@ def neighborhood_verbs_check(request):
     wrong = len(chosen - expected)
     score = round(100 * max(0, correct - wrong) / len(expected))
     result = StoryCheckResult(ok=score >= 60, score=score, feedback=f'Найдено: {correct} из {len(expected)}. Лишних слов: {wrong}.', normalized='', errors=[], quality_notes='', recommendations=[])
-    saved, error = _persist_story_attempt(student_code.strip(), 'AI_4_17', ', '.join(words[i] for i in sorted(chosen)), result, source='neighborhood_verbs_check')
+    saved, error = _persist_story_attempt(
+        student_code.strip(), 'AI_4_17', ', '.join(words[i] for i in sorted(chosen)),
+        result, source='neighborhood_verbs_check', request=request,
+    )
     response = {**result.model_dump(), 'saved': saved, 'correct': correct, 'total': len(expected), 'wrong': wrong}
     if error: response['save_error'] = error
     return JsonResponse(response)
@@ -662,7 +686,7 @@ def winter_holidays_check(request):
     )
     saved, error = _persist_story_attempt(
         student_code.strip(), task_code, answer, grade,
-        source='winter_holidays_check', extra_result=result,
+        source='winter_holidays_check', extra_result=result, request=request,
     )
     response = {**result, 'saved': saved}
     if error:
@@ -700,7 +724,7 @@ def word_selection_check(request, task_code, show_feedback=False):
         errors=[], recommendations=[], quality_notes='',
     )
     saved, error = _persist_story_attempt(
-        student_code.strip(), task_code, answer, grade, source=source, extra_result=result,
+        student_code.strip(), task_code, answer, grade, source=source, extra_result=result, request=request,
     )
     response = {**result, 'saved': saved}
     if error:
@@ -730,7 +754,7 @@ def excursion_highlight_check(request):
                              errors=[], quality_notes='Каждая категория даёт до 50 баллов; лишние слова снижают балл.',
                              recommendations=[])
     saved, error = _persist_story_attempt(student_code.strip(), 'AI_7_2', answer, grade,
-                                          source='excursion_highlight_check', extra_result=result)
+                                          source='excursion_highlight_check', extra_result=result, request=request)
     response = {**result, 'saved': saved}
     if error:
         response['save_error'] = error

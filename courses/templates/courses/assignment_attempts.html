@@ -1,0 +1,27 @@
+{% if attempts %}
+  <ul>
+    {% for attempt, feedback in attempts %}
+      <li>
+        <time datetime="{{ attempt.datetime|date:'c' }}">{{ attempt.datetime|date:"d.m.Y H:i" }}</time>
+        · <strong>{% if attempt.is_completed %}Зачтено{% else %}Не зачтено{% endif %}</strong>
+        {% if attempt.score is not None %}· Баллы: {{ attempt.score }}{% endif %}
+        {% if attempt.score_percent is not None %}· {{ attempt.score_percent }}%{% endif %}
+        {% if feedback %}
+          <details>
+            <summary>Обратная связь</summary>
+            {% for paragraph in feedback %}<p>{{ paragraph }}</p>{% endfor %}
+          </details>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if page.has_other_pages %}
+    <nav aria-label="Страницы истории">
+      {% if page.has_previous %}<a data-page href="{% url 'assignment-attempts' task.pk %}?page={{ page.previous_page_number }}">Новее</a>{% endif %}
+      <span>{{ page.number }} из {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a data-page href="{% url 'assignment-attempts' task.pk %}?page={{ page.next_page_number }}">Старее</a>{% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <p>Попыток пока нет.</p>
+{% endif %}

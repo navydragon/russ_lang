@@ -19,12 +19,15 @@ load_dotenv(BASE_DIR / '.env', override=True)
 PORTAL_ROSTER_URL = os.getenv('PORTAL_ROSTER_URL', 'https://api.emiit.ru/_wt')
 PORTAL_ROSTER_TOKEN = os.getenv('PORTAL_ROSTER_TOKEN', '')
 PORTAL_ROSTER_TIMEOUT = float(os.getenv('PORTAL_ROSTER_TIMEOUT', '10'))
+WEBSOFT_ASSIGNMENT_TOKEN = os.getenv('WEBSOFT_ASSIGNMENT_TOKEN', '')
+WEBSOFT_ASSIGNMENT_ORIGIN = os.getenv('WEBSOFT_ASSIGNMENT_ORIGIN', '').rstrip('/')
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-change-this-in-production')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
+SESSION_COOKIE_SECURE = bool(WEBSOFT_ASSIGNMENT_TOKEN) and not DEBUG
 
 def _csv_env(name: str, default: str) -> list[str]:
     raw = os.getenv(name, default)

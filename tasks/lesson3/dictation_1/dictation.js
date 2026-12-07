@@ -112,7 +112,7 @@ el("listen").addEventListener("click", async () => {
   el("start").disabled = true;
   try {
     const existing = await request("state?run_id=" + encodeURIComponent(id));
-    if (existing.student_code === studentCode() && existing.task_code === TASK_CODE) { run = existing; showCurrent(); }
+    if ((existing.authenticated || existing.student_code === studentCode()) && existing.task_code === TASK_CODE) { run = existing; showCurrent(); }
   } catch (_) { /* Истёкший набор заменяется новым по кнопке начала. */ }
   finally { el("start").disabled = false; }
 })();
