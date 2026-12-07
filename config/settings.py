@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
+from .database import database_settings
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -14,7 +16,16 @@ LOGS_DIR = BASE_DIR / 'logs'
 LOGS_DIR.mkdir(exist_ok=True)
 
 # Явный путь: gunicorn/systemd могут иметь другой cwd, чем manage.py
+_database_overrides = {
+    key: value for key, value in os.environ.items()
+    if key.startswith(('DB_', 'COURSE_SYNC_DB_'))
+}
 load_dotenv(BASE_DIR / '.env', override=True)
+_database_env = {
+    key: value for key, value in os.environ.items()
+    if key.startswith(('DB_', 'COURSE_SYNC_DB_'))
+}
+_database_env.update(_database_overrides)
 
 PORTAL_ROSTER_URL = os.getenv('PORTAL_ROSTER_URL', 'https://api.emiit.ru/_wt')
 PORTAL_ROSTER_TOKEN = os.getenv('PORTAL_ROSTER_TOKEN', '')
@@ -92,12 +103,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
+DATABASES = {'default': database_settings(BASE_DIR, _database_env)}
 
 
 # Password validation
