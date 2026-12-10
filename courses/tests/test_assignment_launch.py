@@ -10,7 +10,11 @@ from courses.models import AssignmentLaunch, Course, Lesson, Task, TaskAttempt
 from students.models import Group, Student
 
 
-@override_settings(WEBSOFT_ASSIGNMENT_TOKEN='test-secret', WEBSOFT_ASSIGNMENT_ORIGIN='https://testserver')
+@override_settings(
+    WEBSOFT_ASSIGNMENT_TOKEN='test-secret',
+    WEBSOFT_ASSIGNMENT_ORIGIN='https://testserver',
+    ASSIGNMENT_FRAME_ANCESTORS="'self' https://course.emiit.ru",
+)
 class AssignmentLaunchTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -81,9 +85,25 @@ class AssignmentLaunchTests(TestCase):
         exercise = reverse('assignment-exercise', args=[self.task.pk, LAUNCHABLE_TASKS[self.task.code].html_path])
         response = self.client.get(exercise)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.headers['X-Frame-Options'], 'SAMEORIGIN')
+        self.assertEqual(
+            response.headers['Content-Security-Policy'],
+            "frame-ancestors 'self' https://course.emiit.ru",
+        )
+        self.assertNotIn('X-Frame-Options', response.headers)
         self.student.group.courses.clear()
         self.assertEqual(self.client.get(page).status_code, 404)
+
+    def test_assignment_routes_allow_course_embedding(self):
+        page = reverse('student-assignment', args=[self.task.pk])
+        exercise = reverse('assignment-exercise', args=[self.task.pk, LAUNCHABLE_TASKS[self.task.code].html_path])
+        _, _ = self.sign_in(self.student)
+        expected = "frame-ancestors 'self' https://course.emiit.ru"
+        for response in (self.client.get(page), self.client.get(exercise)):
+            self.assertEqual(response.headers['Content-Security-Policy'], expected)
+            self.assertNotIn('X-Frame-Options', response.headers)
+        response = self.client.get(self.issue(self.student).json()['redeem_path'])
+        self.assertEqual(response.headers['Content-Security-Policy'], expected)
+        self.assertNotIn('X-Frame-Options', response.headers)
 
     def test_result_uses_session_and_open_exercise(self):
         url = reverse('speaking_complete')
