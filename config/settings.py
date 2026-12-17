@@ -32,6 +32,11 @@ PORTAL_ROSTER_TOKEN = os.getenv('PORTAL_ROSTER_TOKEN', '')
 PORTAL_ROSTER_TIMEOUT = float(os.getenv('PORTAL_ROSTER_TIMEOUT', '10'))
 WEBSOFT_ASSIGNMENT_TOKEN = os.getenv('WEBSOFT_ASSIGNMENT_TOKEN', '')
 WEBSOFT_ASSIGNMENT_ORIGIN = os.getenv('WEBSOFT_ASSIGNMENT_ORIGIN', '').rstrip('/')
+# Origins, которым разрешено встраивать страницы заданий в iframe (плеер WebSoft).
+ASSIGNMENT_FRAME_ANCESTORS = (
+    os.getenv('ASSIGNMENT_FRAME_ANCESTORS', '').strip()
+    or "'self' https://course.emiit.ru"
+)
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-change-this-in-production')
@@ -39,6 +44,9 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-change-this-in-prod
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
 SESSION_COOKIE_SECURE = bool(WEBSOFT_ASSIGNMENT_TOKEN) and not DEBUG
+# Задание открывается в iframe на course.emiit.ru, поэтому cookie сессии
+# должна отправляться в стороннем контексте. SameSite=None требует Secure.
+SESSION_COOKIE_SAMESITE = 'None' if SESSION_COOKIE_SECURE else 'Lax'
 
 def _csv_env(name: str, default: str) -> list[str]:
     raw = os.getenv(name, default)

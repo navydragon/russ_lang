@@ -3,6 +3,7 @@ import json
 import re
 import secrets
 from datetime import timedelta
+from functools import wraps
 
 from django.conf import settings
 from django.core.paginator import Paginator
@@ -12,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.cache import never_cache
-from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
@@ -27,6 +28,20 @@ from students.models import Student
 
 def _digest(token):
     return hashlib.sha256(token.encode('ascii')).hexdigest()
+
+
+def allow_websoft_framing(view):
+    """Разрешает встраивание в плеер WebSoft через CSP вместо X-Frame-Options."""
+    exempt_view = xframe_options_exempt(view)
+
+    @wraps(exempt_view)
+    def wrapped(request, *args, **kwargs):
+        response = exempt_view(request, *args, **kwargs)
+        response.headers['Content-Security-Policy'] = (
+            f'frame-ancestors {settings.ASSIGNMENT_FRAME_ANCESTORS}'
+        )
+        return response
+    return wrapped
 
 
 def _student_task(request, task_id):
@@ -74,6 +89,7 @@ def issue_launch(request):
     return JsonResponse({'error': 'Ожидаются student_code и task_id.'}, status=400)
 
 
+@allow_websoft_framing
 @require_GET
 @never_cache
 def redeem_launch(request, token):
@@ -100,6 +116,7 @@ def redeem_launch(request, token):
     return response
 
 
+@allow_websoft_framing
 @require_GET
 @never_cache
 def assignment(request, task_id):
@@ -114,9 +131,9 @@ def assignment(request, task_id):
     })
 
 
+@allow_websoft_framing
 @require_GET
 @never_cache
-@xframe_options_sameorigin
 def exercise_file(request, task_id, path):
     student, task = _student_task(request, task_id)
     if student is None:
