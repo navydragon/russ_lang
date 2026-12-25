@@ -3,6 +3,7 @@ import json
 import re
 import secrets
 from datetime import timedelta
+from functools import wraps
 
 from django.conf import settings
 from django.core.paginator import Paginator
@@ -12,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.cache import never_cache
-from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
@@ -27,6 +28,27 @@ from students.models import Student
 
 def _digest(token):
     return hashlib.sha256(token.encode('ascii')).hexdigest()
+
+
+def _frame_ancestors_header():
+    origins = []
+    for raw in getattr(settings, 'WEBSOFT_ASSIGNMENT_FRAME_ANCESTORS', ()):
+        origin = str(raw).strip().rstrip('/')
+        if origin and re.fullmatch(r'https?://[^\s;,\'"]+', origin):
+            origins.append(origin)
+    return "frame-ancestors 'self'" + (f" {' '.join(origins)}" if origins else '')
+
+
+def _allow_websoft_framing(view):
+    exempt_view = xframe_options_exempt(view)
+
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        response = exempt_view(request, *args, **kwargs)
+        response['Content-Security-Policy'] = _frame_ancestors_header()
+        return response
+
+    return wrapped
 
 
 def _student_task(request, task_id):
@@ -76,6 +98,7 @@ def issue_launch(request):
 
 @require_GET
 @never_cache
+@_allow_websoft_framing
 def redeem_launch(request, token):
     if not settings.WEBSOFT_ASSIGNMENT_TOKEN or not re.fullmatch(r'[A-Za-z0-9_-]{43}', token):
         raise Http404
@@ -102,6 +125,7 @@ def redeem_launch(request, token):
 
 @require_GET
 @never_cache
+@_allow_websoft_framing
 def assignment(request, task_id):
     student, task = _student_task(request, task_id)
     if student is None:
@@ -116,7 +140,7 @@ def assignment(request, task_id):
 
 @require_GET
 @never_cache
-@xframe_options_sameorigin
+@_allow_websoft_framing
 def exercise_file(request, task_id, path):
     student, task = _student_task(request, task_id)
     if student is None:

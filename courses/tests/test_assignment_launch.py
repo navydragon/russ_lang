@@ -73,17 +73,72 @@ class AssignmentLaunchTests(TestCase):
         response = self.client.get(page)
         self.assertContains(response, 'Иванов Тест')
         self.assertContains(response, 'Прошлые попытки')
+        self.assertNotIn('X-Frame-Options', response.headers)
+        self.assertEqual(
+            response.headers['Content-Security-Policy'],
+            "frame-ancestors 'self' https://course.emiit.ru",
+        )
         response = self.client.get(history, **proof)
         self.assertContains(response, '&lt;script&gt;мой результат&lt;/script&gt;')
         self.assertNotContains(response, 'чужой результат')
         self.assertNotContains(response, 'другое задание')
         self.assertIn('no-store', response.headers['Cache-Control'])
+        self.assertEqual(response.headers['X-Frame-Options'], 'DENY')
         exercise = reverse('assignment-exercise', args=[self.task.pk, LAUNCHABLE_TASKS[self.task.code].html_path])
         response = self.client.get(exercise)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.headers['X-Frame-Options'], 'SAMEORIGIN')
+        self.assertNotIn('X-Frame-Options', response.headers)
+        self.assertEqual(
+            response.headers['Content-Security-Policy'],
+            "frame-ancestors 'self' https://course.emiit.ru",
+        )
         self.student.group.courses.clear()
         self.assertEqual(self.client.get(page).status_code, 404)
+
+    def test_framing_headers_for_launch_assignment_and_exercise(self):
+        expected_csp = "frame-ancestors 'self' https://course.emiit.ru"
+        page = reverse('student-assignment', args=[self.task.pk])
+        exercise_html = reverse(
+            'assignment-exercise', args=[self.task.pk, LAUNCHABLE_TASKS[self.task.code].html_path],
+        )
+        exercise_cfg = reverse('assignment-exercise', args=[self.task.pk, 'api-config.js'])
+
+        unauth_page = self.client.get(page)
+        self.assertEqual(unauth_page.status_code, 401)
+        self.assertNotIn('X-Frame-Options', unauth_page.headers)
+        self.assertEqual(unauth_page.headers['Content-Security-Policy'], expected_csp)
+
+        issue = self.issue(self.student)
+        self.assertEqual(issue.status_code, 201)
+        redeem_path = issue.json()['redeem_path']
+        redeem_ok = self.client.get(redeem_path)
+        self.assertEqual(redeem_ok.status_code, 302)
+        self.assertNotIn('X-Frame-Options', redeem_ok.headers)
+        self.assertEqual(redeem_ok.headers['Content-Security-Policy'], expected_csp)
+
+        redeem_used = Client().get(redeem_path)
+        self.assertEqual(redeem_used.status_code, 410)
+        self.assertNotIn('X-Frame-Options', redeem_used.headers)
+        self.assertEqual(redeem_used.headers['Content-Security-Policy'], expected_csp)
+
+        for url in (page, exercise_html, exercise_cfg):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertNotIn('X-Frame-Options', response.headers)
+            self.assertEqual(response.headers['Content-Security-Policy'], expected_csp)
+
+        with override_settings(WEBSOFT_ASSIGNMENT_FRAME_ANCESTORS=[]):
+            response = self.client.get(page)
+            self.assertNotIn('X-Frame-Options', response.headers)
+            self.assertEqual(response.headers['Content-Security-Policy'], "frame-ancestors 'self'")
+
+        with override_settings(WEBSOFT_ASSIGNMENT_FRAME_ANCESTORS=['https://portal.emiit.ru/', '*']):
+            response = self.client.get(page)
+            self.assertNotIn('X-Frame-Options', response.headers)
+            self.assertEqual(
+                response.headers['Content-Security-Policy'],
+                "frame-ancestors 'self' https://portal.emiit.ru",
+            )
 
     def test_result_uses_session_and_open_exercise(self):
         url = reverse('speaking_complete')

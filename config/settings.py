@@ -32,6 +32,11 @@ PORTAL_ROSTER_TOKEN = os.getenv('PORTAL_ROSTER_TOKEN', '')
 PORTAL_ROSTER_TIMEOUT = float(os.getenv('PORTAL_ROSTER_TIMEOUT', '10'))
 WEBSOFT_ASSIGNMENT_TOKEN = os.getenv('WEBSOFT_ASSIGNMENT_TOKEN', '')
 WEBSOFT_ASSIGNMENT_ORIGIN = os.getenv('WEBSOFT_ASSIGNMENT_ORIGIN', '').rstrip('/')
+WEBSOFT_ASSIGNMENT_FRAME_ANCESTORS = [
+    item.strip().rstrip('/')
+    for item in os.getenv('WEBSOFT_ASSIGNMENT_FRAME_ANCESTORS', 'https://course.emiit.ru').split(',')
+    if item.strip()
+]
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-change-this-in-production')
